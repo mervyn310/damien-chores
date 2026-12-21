@@ -13,14 +13,16 @@ The rules come from the contract we both signed. The full original spec is in
 | 1 | Money rules + tests + docs | ✅ done |
 | 2 | Damien's screens (Today, This week, My balance) | ✅ done |
 | 3 | Dad's screens (Sunday check, Report, Settings) | ✅ done |
-| 4 | Shared data in a Google Sheet + install on iPhone/iPad | ⏳ next (until then, data stays on one device) |
+| 4 | Shared data in a Google Sheet + install on iPhone/iPad | ✅ done: follow [docs/GOOGLE-SHEET-SETUP.md](docs/GOOGLE-SHEET-SETUP.md) |
 
 ## How it works (in one minute)
 
 - The app is a website hosted for free on **GitHub Pages**. You add it to the
   home screen on each iPhone/iPad, and it opens like a normal app.
 - All the data (ticks, weeks, grades) is saved in a **Google Sheet in Dad's
-  Google Drive**. Both phones read and write the same Sheet. (Coming in step 4.)
+  Google Drive**. Both phones read and write the same Sheet.
+  Setup (once): [docs/GOOGLE-SHEET-SETUP.md](docs/GOOGLE-SHEET-SETUP.md).
+  The Sheet also has readable **History** and **Weeks** tabs.
 - It costs nothing.
 
 ## Open the app
@@ -28,6 +30,7 @@ The rules come from the contract we both signed. The full original spec is in
 https://mervyn310.github.io/damien-chores/
 
 On iPhone/iPad: open it in **Safari**, tap the Share button, then **Add to Home Screen**.
+Then connect it to the Google Sheet (Dad → ☁️ Google Sheet), see the setup guide.
 
 ## Dad's screens
 
@@ -80,10 +83,15 @@ Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
 | `src/app.js` | The conductor: picks the screen and handles every button tap. |
 | `src/screens/` | One file per screen (`today.js`, `week.js`, `balance.js`, and `dad.js` for all Dad screens). Words on screen are here. |
 | `src/model.js` | Helpers to read/change the saved data (tick a meal, add an own idea…). |
-| `src/storage/local.js` | Saves the data. For now on the device only; Google Sheet in step 4. |
+| `src/sync.js` | Keeps the phone and the Google Sheet in step (saving, retrying, both phones at once). |
+| `src/storage/local.js` | Saves data on the device (used before the Sheet is connected). |
+| `src/storage/sheet.js` | Talks to the Google Sheet's web app. |
+| `google/Code.gs` | The code that lives inside the Google Sheet (Extensions → Apps Script). |
+| `manifest.webmanifest`, `icons/` | Name and icon for the home screen. |
 | `src/logic/calculate.js` | The money rules: daily €1, streaks, grades, warnings, balance. Only does sums. |
 | `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |
 | `tests/` | Automatic checks that the sums are right (see below). |
+| `docs/GOOGLE-SHEET-SETUP.md` | Step-by-step Google Sheet setup and connecting each phone. |
 | `docs/CODE-GUIDE.md` | Detailed guide to the code, for anyone (or Claude) changing it. |
 | `docs/original-spec.md` | The original plan and rules. |
 

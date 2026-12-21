@@ -3,6 +3,7 @@
 //   #sunday    → Sunday check: room, laundry, own-idea amounts, both confirm
 //   #report    → enter grades from the school report
 //   #settings  → change rates and the PIN
+//   #connect   → connect this device to the Google Sheet
 //
 // Buttons carry data-action="…"; src/app.js decides what each one does.
 
@@ -24,7 +25,7 @@ export function renderPin({ ui }) {
     </div>`;
 }
 
-export function renderDadMenu({ data, settings }) {
+export function renderDadMenu({ data, settings, connected }) {
   const defaultPin = String(settings.dadPin) === '1234';
   const overdue = getOverdueWeeks(data);
   const reminder = overdue.length ? `
@@ -40,6 +41,8 @@ export function renderDadMenu({ data, settings }) {
     <a href="#sunday"><button class="big"><span class="icon">✅</span><span>Sunday check</span></button></a>
     <a href="#report"><button class="big"><span class="icon">📄</span><span>School report</span></button></a>
     <a href="#settings"><button class="big"><span class="icon">⚙️</span><span>Settings</span></button></a>
+    <a href="#connect"><button class="big ${connected ? '' : 'away'}"><span class="icon">☁️</span>
+      <span>Google Sheet<br><span class="muted" style="font-weight:400;font-size:0.85rem">${connected ? 'Connected ✓' : 'Not connected: data is only on this device'}</span></span></button></a>
     <button class="secondary" data-action="dad-lock">🔒 Lock Dad screens</button>`;
 }
 
@@ -232,5 +235,36 @@ export function renderSettings({ settings, ui }) {
     ${ui.confirmReset
     ? '<button class="secondary" data-action="settings-reset" style="border-color:#B23B3B;color:#B23B3B">Tap again to reset all amounts (PIN stays)</button>'
     : '<button class="secondary" data-action="settings-reset">↩️ Back to the contract amounts</button>'}
+    <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
+}
+
+// ── Google Sheet connection ────────────────────────────────────
+
+const CONNECT_MESSAGES = {
+  'bad-url': ['flag', '⚠️ That doesn\'t look right. It should start with https://script.google.com/ and end with /exec.'],
+  trying: ['', '⏳ Connecting…'],
+  failed: ['flag', '⚠️ Could not reach the Sheet. Check the internet, the address, and that the web app is shared with "Anyone".'],
+  loaded: ['good', '✅ Connected. This device now shows the data from the Sheet.'],
+  uploaded: ['good', '✅ Connected. The Sheet was empty, so this device\'s data was copied into it.'],
+};
+
+export function renderConnect({ ui, connected }) {
+  const msg = CONNECT_MESSAGES[ui.connectMsg];
+  const msgHtml = msg ? `<div class="card ${msg[0]}">${msg[1]}</div>` : '';
+  const body = connected ? `
+    <div class="card good">✅ This device is connected to the Google Sheet. Both phones see the same data.</div>
+    <button class="secondary" data-action="sheet-disconnect" ${ui.confirmDisconnect ? 'style="border-color:#B23B3B;color:#B23B3B"' : ''}>
+      ${ui.confirmDisconnect ? 'Tap again to disconnect this device' : 'Disconnect this device'}</button>` : `
+    <div class="card">
+      <p>Paste the <strong>web app address</strong> from the Google Sheet setup
+      (see <em>docs/GOOGLE-SHEET-SETUP.md</em>).</p>
+      <input type="text" id="sheet-url" placeholder="https://script.google.com/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary" data-action="sheet-connect">☁️ Connect</button>
+    </div>
+    <p class="muted">Do this once on every phone and iPad. Keep the address private.</p>`;
+  return `
+    <h1>☁️ Google Sheet</h1>
+    ${msgHtml}
+    ${body}
     <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
 }

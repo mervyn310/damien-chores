@@ -156,6 +156,16 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
 .celebrate { text-align: center; font-size: 1.3rem; }
 .celebrate .emoji { font-size: 4rem; }
 
+/* Saving status label, top right */
+#sync {
+  position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 8px; z-index: 5;
+  font-size: 0.7rem; padding: 2px 10px; border-radius: 999px; color: var(--muted);
+}
+#sync:empty { display: none; }
+#sync.saved { background: var(--done-bg); color: var(--done); }
+#sync.saving { background: #E8EEF8; color: var(--accent); }
+#sync.offline { background: #FDECEC; color: #B23B3B; font-weight: 700; cursor: pointer; }
+
 /* Bottom menu */
 #nav {
   position: fixed; left: 0; right: 0; bottom: 0;

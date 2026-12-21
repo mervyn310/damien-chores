@@ -7,6 +7,10 @@
 - All amounts live in `src/settings.js`. Never hard-code money in logic or screens.
 - Money maths lives only in `src/logic/calculate.js` and must stay pure and tested.
 - Run `npm test` after every change (Node built-in runner, no install needed).
+  It also tests `google/Code.gs` with a pretend Sheet (`tests/helpers/fake-google.js`).
+- If you change `google/Code.gs`, tell Dad to redeploy it (Deploy → Manage
+  deployments → Edit → New version); the phones need nothing.
+- Data changes in `src/app.js` must be `change((d) => …)` (see sync in the code guide).
 - No build step, no dependencies: the site is served as-is by GitHub Pages.
 - Damien is dyslexic: follow the design rules in the spec (big plain font,
   short words, icons, off-white background, calm positive tone).

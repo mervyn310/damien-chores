@@ -7,14 +7,19 @@ before editing. Keep it up to date when you change how things fit together.
 
 ```
  iPhone / iPad (home-screen app)
-        │
+        │  loads the app from
         ▼
  GitHub Pages ── serves index.html + src/  (plain HTML, CSS, JavaScript; no build step)
-        │
-        ▼
- Google Apps Script web app  ── reads/writes ──▶  Google Sheet in Dad's Drive
- (step 4, not built yet)
+
+ iPhone / iPad ── fetch (GET = load, POST = save) ──▶ Apps Script web app (google/Code.gs)
+                                                       │
+                                                       ▼
+                                              Google Sheet in Dad's Drive
+                                              tabs: Data (JSON), History, Weeks
 ```
+
+The web app URL is stored per device in localStorage (`damien-chores-sheet-url`),
+never in the repo (the repo is public). Setup: `docs/GOOGLE-SHEET-SETUP.md`.
 
 - **No build tools, no frameworks, no dependencies.** Files are served exactly
   as they are in the repository. This keeps it free, simple and editable on
@@ -31,9 +36,11 @@ before editing. Keep it up to date when you change how things fit together.
 | Settings | `src/settings.js` | The only place with amounts and thresholds. |
 | Logic | `src/logic/*.js` | Pure functions: data in, numbers out. No screen, no storage, no clock (pass `today` in). |
 | Model | `src/model.js` | Reads/changes the saved data (setMeal, addOwnIdea, canEditDay, streakBefore…). Merges Dad's settings over the defaults (`getSettings`). |
-| Storage | `src/storage/local.js` | `loadData()` / `saveData(data)`, async. localStorage now; the Google Sheet version (step 4) keeps the same two functions. |
+| Sync | `src/sync.js` | Owns the live data (`sync.data`). `change(fn)` applies a change and saves it. Talks to local or Sheet storage. |
+| Storage | `src/storage/local.js`, `src/storage/sheet.js` | Device storage (before connecting) and the Sheet web app calls (`fetchSheet`, `pushSheet`) plus an offline cache. |
+| Sheet script | `google/Code.gs` | Runs in Google. `doGet` returns `{version, data}`; `doPost` saves if `baseVersion` matches, else returns `conflict` with the newest data. Also rewrites History/Weeks tabs from `summary` (built by `getSheetSummary` in model.js). |
 | Screens | `src/screens/*.js` | Each exports `renderX({ data, settings, ui })` returning HTML text. No money maths. |
-| App | `src/app.js` | Routes by URL hash (`#today`, `#week`, `#balance`), draws the screen, and maps each `data-action="…"` button to a function in `ACTIONS`. Saves after every change. |
+| App | `src/app.js` | Routes by URL hash (`#today`, `#week`, `#balance`, Dad's screens), draws the screen, and maps each `data-action="…"` button to a function in `ACTIONS`. Every data change is `change((d) => …)`. |
 | Format | `src/ui/format.js` | `euro()`, date labels, `escapeHtml()` (always use it for typed text), meal icons. |
 
 If you find yourself writing a euro amount or a money rule in a screen, move
@@ -123,6 +130,26 @@ the tests if the family decides otherwise.
 - **Settings**: `data.settings` stores only values that differ from
   `src/settings.js` (plus `dadPin`), so edits to the file still apply to
   anything Dad hasn't overridden. `getSettings()` merges the two.
+
+## Saving and syncing (`src/sync.js`)
+
+- A change is a function `(d) => …` that edits the data. It is applied at
+  once (screen updates), queued in `sync.pending`, and sent by `flush()`.
+- Each save sends `baseVersion`. If the other phone saved first, the Sheet
+  answers `conflict` with its data; we take it and **re-run the pending
+  functions on top**, then save again. That's why changes must be written
+  as functions of `d` and must compute their values up front (e.g. a meal
+  toggle captures `!day[meal]` before calling `change`).
+- No internet: status `offline`, label "Not saved yet · tap to retry".
+  Retries on tap, on the `online` event, and when the app is reopened
+  (`refresh()` on `visibilitychange`). Unsent changes are lost if the app
+  is closed fully before they are sent (rare; acceptable for this app).
+- On reopen with nothing pending, the newest data is fetched from the Sheet.
+- The last saved copy is cached in localStorage so the app opens instantly.
+- Connecting (`connect(url)`): if the Sheet already has data, the device
+  uses it; if the Sheet is empty, the device's data is uploaded.
+- On iPhone, the home-screen app has its own storage, separate from
+  Safari, so the Sheet must be connected from inside the home-screen app.
 
 ## Testing screens by hand
 

@@ -6,7 +6,7 @@
 
 import { DEFAULT_SETTINGS } from './settings.js';
 import { weekStartOf, today, addDays } from './logic/dates.js';
-import { calculateState, streakSurvivesGap, overdueWeeks } from './logic/calculate.js';
+import { calculateState, calculateWeek, streakSurvivesGap, overdueWeeks } from './logic/calculate.js';
 
 /** Default settings with Dad's saved changes on top. */
 export function getSettings(data) {
@@ -152,4 +152,39 @@ export function saveSettings(data, settings) {
 /** Weeks that have ended but were never confirmed (for the reminder flags). */
 export function getOverdueWeeks(data) {
   return overdueWeeks(Object.values(data.weeks), getSettings(data), todayDate(data));
+}
+
+/**
+ * Readable tables for the Google Sheet's "History" and "Weeks" tabs.
+ * Built from the same sums the app shows, so the Sheet always agrees.
+ */
+export function getSheetSummary(data) {
+  const settings = getSettings(data);
+  const state = getState(data);
+  const historyRows = state.history.map((h) => [
+    h.date,
+    h.kind === 'week' ? 'Week' : 'School report',
+    h.earned,
+    h.paid,
+    h.balanceAfter,
+  ]);
+  const checks = settings.weeklyChecks || [];
+  const weeksRows = Object.values(data.weeks)
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+    .map((w) => {
+      const money = calculateWeek(w, settings, 0);
+      return [
+        w.weekStart,
+        w.confirmed ? 'yes' : 'no',
+        money.daysComplete,
+        ...money.checks.map((c) => (c.done ? 'yes' : 'no')),
+        (w.ownIdeas || []).map((i) => `${i.text} (${i.amount ? '€' + i.amount : '?'})`).join('; '),
+      ];
+    });
+  return {
+    historyHeader: ['Date', 'What', 'Earned €', 'Paid off €', 'Balance left €'],
+    historyRows,
+    weeksHeader: ['Week (Monday)', 'Confirmed', 'Full meal days', ...checks.map((c) => c.label), 'Own ideas'],
+    weeksRows,
+  };
 }

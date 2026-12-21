@@ -1,12 +1,14 @@
 // ─────────────────────────────────────────────────────────────
 // APP: the conductor.
-// 1. Loads the data (src/storage/…).
-// 2. Picks the screen from the address (#today, #week, #balance).
+// 1. Loads the data (through src/sync.js: Google Sheet or this device).
+// 2. Picks the screen from the address (#today, #week, #balance, Dad's…).
 // 3. Draws it, and handles every tap on a button with data-action="…".
-// 4. After a change, saves the data and draws the screen again.
+// 4. A change is a function (d) => … given to change(); sync.js applies
+//    it, saves it, and asks us to draw the screen again.
 // ─────────────────────────────────────────────────────────────
 
-import { loadData, saveData } from './storage/local.js';
+import { sync, startSync, change, flush, refresh, connect, disconnect, isConnected } from './sync.js';
+import { looksLikeSheetUrl } from './storage/sheet.js';
 import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
   checkPin, setCheck, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
@@ -18,7 +20,7 @@ import { renderToday } from './screens/today.js';
 import { renderWeek } from './screens/week.js';
 import { renderBalance } from './screens/balance.js';
 import {
-  renderPin, renderDadMenu, renderSunday, renderReport, renderSettings,
+  renderPin, renderDadMenu, renderSunday, renderReport, renderSettings, renderConnect,
   newReportDraft, renderReportPreview, SETTING_FIELDS, getPath,
 } from './screens/dad.js';
 
@@ -30,9 +32,10 @@ const SCREENS = {
   sunday: renderSunday,
   report: renderReport,
   settings: renderSettings,
+  connect: renderConnect,
 };
 // These screens need Dad's PIN first.
-const DAD_SCREENS = ['dad', 'sunday', 'report', 'settings'];
+const DAD_SCREENS = ['dad', 'sunday', 'report', 'settings', 'connect'];
 
 let data;
 // Things that are only about what is on screen right now (not saved).
@@ -41,6 +44,7 @@ const ui = {
   dadUnlocked: false, pinError: false,
   sundayWeek: null, agreeDad: false, agreeDamien: false,
   report: null, settingsSaved: false, confirmReset: false,
+  connectMsg: '', confirmDisconnect: false,
 };
 
 function route() {
@@ -53,17 +57,31 @@ function render() {
   const settings = getSettings(data);
   ui.thisWeek = weekStartOf(todayDate(data));
   const screen = DAD_SCREENS.includes(name) && !ui.dadUnlocked ? renderPin : SCREENS[name];
-  document.getElementById('app').innerHTML = screen({ data, settings, ui });
+  document.getElementById('app').innerHTML = screen({ data, settings, ui, connected: isConnected() });
+  renderSyncStatus();
   const tab = DAD_SCREENS.includes(name) ? 'dad' : name;
   document.querySelectorAll('#nav a').forEach((a) => {
     a.classList.toggle('active', a.dataset.route === tab);
   });
 }
 
-async function change(fn) {
-  fn();
-  await saveData(data);
+// sync.js calls this whenever the data or the saving status changes.
+sync.onChange = () => {
+  data = sync.data;
   render();
+};
+
+/** Small "Saving… / Saved / Not saved" label at the top of the screen. */
+function renderSyncStatus() {
+  const el = document.getElementById('sync');
+  const labels = {
+    saving: '⏳ Saving…',
+    saved: '✓ Saved',
+    offline: '⚠️ Not saved yet · tap to retry',
+  };
+  const text = isConnected() ? labels[sync.status] || '' : '';
+  el.innerHTML = text;
+  el.className = sync.status;
 }
 
 // What each button does.
@@ -72,11 +90,11 @@ const ACTIONS = {
     if (!canEditDay(data, ui.date)) return;
     const day = peekWeek(data, weekStartOf(ui.date)).days[ui.date] || {};
     const meal = btn.dataset.meal;
-    change(() => setMeal(data, ui.date, meal, !day[meal]));
+    change((d) => setMeal(d, ui.date, meal, !day[meal]));
   },
   'meal-away': (btn) => {
     if (!canEditDay(data, ui.date)) return;
-    change(() => setMeal(data, ui.date, btn.dataset.meal, 'away'));
+    change((d) => setMeal(d, ui.date, btn.dataset.meal, 'away'));
   },
   'day-prev': () => { ui.date = addDays(ui.date, -1); ui.ideaOpen = false; render(); },
   'day-next': () => { ui.date = addDays(ui.date, 1); ui.ideaOpen = false; render(); },
@@ -92,7 +110,7 @@ const ACTIONS = {
     const text = (document.getElementById('idea-text')?.value || '').trim();
     if (!text) return;
     ui.ideaOpen = false;
-    change(() => addOwnIdea(data, ui.date, text));
+    change((d) => addOwnIdea(d, ui.date, text));
   },
 
   'week-prev': () => { ui.weekStart = addDays(ui.weekStart, -7); render(); },
@@ -110,26 +128,28 @@ const ACTIONS = {
 
   'sunday-prev': () => { ui.sundayWeek = addDays(ui.sundayWeek, -7); resetAgree(); render(); },
   'sunday-next': () => { ui.sundayWeek = addDays(ui.sundayWeek, 7); resetAgree(); render(); },
-  'check': (btn) => change(() => setCheck(data, ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1')),
-  'idea-amount': (btn) => change(() => setIdeaAmount(data, ui.sundayWeek, Number(btn.dataset.i), Number(btn.dataset.amount))),
-  'idea-remove': (btn) => change(() => removeIdea(data, ui.sundayWeek, Number(btn.dataset.i))),
+  'check': (btn) => change((d) => setCheck(d, ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1')),
+  'idea-amount': (btn) => change((d) => setIdeaAmount(d, ui.sundayWeek, Number(btn.dataset.i), Number(btn.dataset.amount))),
+  'idea-remove': (btn) => change((d) => removeIdea(d, ui.sundayWeek, Number(btn.dataset.i))),
   'agree-dad': () => { ui.agreeDad = !ui.agreeDad; render(); },
   'agree-damien': () => { ui.agreeDamien = !ui.agreeDamien; render(); },
   'week-confirm': () => {
     if (!ui.agreeDad || !ui.agreeDamien) return;
     resetAgree();
-    change(() => confirmWeek(data, ui.sundayWeek, todayDate(data)));
+    change((d) => confirmWeek(d, ui.sundayWeek, todayDate(data)));
   },
-  'week-unlock': () => change(() => unconfirmWeek(data, ui.sundayWeek)),
+  'week-unlock': () => change((d) => unconfirmWeek(d, ui.sundayWeek)),
 
   'report-add-row': () => { ui.report.rows.push({ subject: '', grade: '' }); render(); },
   'report-save': () => {
     const rows = ui.report.rows.filter((r) => r.subject.trim() && r.grade !== '');
     if (!rows.length || !/^\d{4}-\d{2}-\d{2}$/.test(ui.report.date)) return;
     const report = { date: ui.report.date, grades: Object.fromEntries(rows.map((r) => [r.subject.trim(), Number(r.grade)])) };
-    change(() => { saveReport(data, report); ui.report = newReportDraft(data); });
+    change((d) => saveReport(d, report));
+    ui.report = newReportDraft(data); // empty form for the next report
+    render();
   },
-  'report-delete': (btn) => change(() => deleteReport(data, btn.dataset.date)),
+  'report-delete': (btn) => change((d) => deleteReport(d, btn.dataset.date)),
 
   'settings-save': () => {
     // Keep only what differs from src/settings.js, so later edits to that
@@ -150,13 +170,32 @@ const ACTIONS = {
     const pin = document.getElementById('new-pin').value.trim();
     if (pin) overrides.dadPin = pin;
     ui.settingsSaved = true;
-    change(() => saveSettings(data, overrides));
+    change((d) => saveSettings(d, overrides));
   },
+  'sheet-connect': async () => {
+    const url = (document.getElementById('sheet-url')?.value || '').trim();
+    if (!looksLikeSheetUrl(url)) { ui.connectMsg = 'bad-url'; render(); return; }
+    ui.connectMsg = 'trying'; render();
+    try {
+      ui.connectMsg = await connect(url); // 'loaded' or 'uploaded'
+    } catch {
+      ui.connectMsg = 'failed';
+    }
+    render();
+  },
+  'sheet-disconnect': async () => {
+    if (!ui.confirmDisconnect) { ui.confirmDisconnect = true; render(); return; }
+    ui.confirmDisconnect = false;
+    ui.connectMsg = '';
+    await disconnect();
+  },
+  'sync-retry': () => flush(),
+
   'settings-reset': () => {
     if (!ui.confirmReset) { ui.confirmReset = true; render(); return; }
     ui.confirmReset = false;
     const pin = data.settings?.dadPin;
-    change(() => saveSettings(data, pin ? { dadPin: pin } : {}));
+    change((d) => saveSettings(d, pin ? { dadPin: pin } : {}));
   },
 };
 
@@ -205,6 +244,8 @@ window.addEventListener('hashchange', () => {
   if (route() === 'report' && !ui.report) ui.report = newReportDraft(data);
   ui.settingsSaved = false;
   ui.confirmReset = false;
+  ui.confirmDisconnect = false;
+  ui.connectMsg = '';
   ui.pinError = false;
   render();
 });
@@ -226,11 +267,13 @@ document.addEventListener('visibilitychange', () => {
     const t = todayDate(data);
     if (ui.lastToday !== t) { ui.lastToday = t; ui.date = t; ui.weekStart = weekStartOf(t); }
     render();
+    refresh(); // get the other phone's changes (or send ours if any are waiting)
   }
 });
 
 async function start() {
-  data = await loadData();
+  await startSync();
+  data = sync.data;
   ui.date = todayDate(data);
   ui.lastToday = ui.date;
   ui.weekStart = weekStartOf(ui.date);
@@ -238,5 +281,8 @@ async function start() {
   ui.report = newReportDraft(data);
   render();
 }
+
+// Internet is back: send anything waiting.
+window.addEventListener('online', () => flush());
 
 start();
