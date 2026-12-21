@@ -1,0 +1,174 @@
+/* ─────────────────────────────────────────────────────────────
+   STYLE: dyslexia-friendly look.
+   Big plain font, off-white background, dark grey text,
+   big buttons, lots of space. Colours are named below so they
+   are easy to change in one place.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #FAF7F0;          /* off-white background */
+  --card: #FFFFFF;
+  --text: #2B2B2B;        /* dark grey, not pure black */
+  --muted: #6B6B6B;
+  --line: #DDD6C8;
+  --done: #2E7D4F;        /* green for done */
+  --done-bg: #E3F2E8;
+  --away-bg: #EDEAF6;
+  --accent: #2F5DA8;      /* blue for buttons */
+  --warn-bg: #FFF4D6;     /* calm yellow for warnings */
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 20px; }   /* base size: 20px */
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Atkinson Hyperlegible', 'Lexend', Verdana, sans-serif;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 120px;
+}
+
+h1 { font-size: 1.5rem; margin: 0 0 4px; line-height: 1.3; }
+h2 { font-size: 1.15rem; margin: 24px 0 8px; }
+p  { margin: 8px 0; }
+.muted { color: var(--muted); }
+
+/* Header with ◀ date ▶ */
+.header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.header .title { flex: 1; }
+.arrow {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 2px solid var(--line); background: var(--card);
+  font-size: 1.3rem; color: var(--text);
+}
+.arrow:disabled { opacity: 0.3; }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 12px 0;
+}
+.card.good { background: var(--done-bg); border-color: var(--done); }
+.card.warn { background: var(--warn-bg); border-color: #E8C766; }
+
+/* Big buttons */
+button { font: inherit; cursor: pointer; }
+.big {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; min-height: 76px;
+  padding: 12px 18px; margin: 10px 0;
+  border: 3px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--text);
+  font-size: 1.2rem; font-weight: 700; text-align: left;
+}
+.big .icon { font-size: 1.8rem; }
+.big .state { margin-left: auto; font-size: 1.6rem; }
+.big.done { background: var(--done-bg); border-color: var(--done); }
+.big.away { background: var(--away-bg); border-color: #9C8FD0; }
+.big:disabled { opacity: 0.6; }
+
+.primary {
+  width: 100%; min-height: 64px; margin: 10px 0;
+  border: none; border-radius: var(--radius);
+  background: var(--accent); color: white;
+  font-size: 1.1rem; font-weight: 700;
+}
+.secondary {
+  width: 100%; min-height: 56px; margin: 6px 0;
+  border: 2px solid var(--accent); border-radius: var(--radius);
+  background: var(--card); color: var(--accent);
+  font-size: 1rem; font-weight: 700;
+}
+.link {
+  background: none; border: none; color: var(--accent);
+  font-size: 0.9rem; padding: 8px 4px; text-decoration: underline;
+}
+
+/* Meal row: big button + small "not home" link under it */
+.meal { margin-bottom: 4px; }
+.meal .link { margin-left: 8px; }
+
+/* Text input */
+input[type=text], input[type=number], input[type=password] {
+  width: 100%; min-height: 56px; padding: 10px 14px;
+  border: 2px solid var(--line); border-radius: 12px;
+  font: inherit; background: white; color: var(--text);
+}
+
+/* Idea example chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chip {
+  border: 2px solid var(--line); border-radius: 999px;
+  background: var(--card); padding: 8px 14px; font-size: 0.85rem;
+  text-align: left;
+}
+
+/* Lists */
+.list { list-style: none; padding: 0; margin: 0; }
+.list li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.list li:last-child { border-bottom: none; }
+.list .amount { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+/* Week grid */
+.day-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 10px 12px; margin: 6px 0; min-height: 60px;
+  border: 2px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--text); text-align: left;
+}
+.day-row.today { border-color: var(--accent); }
+.day-row.full { background: var(--done-bg); border-color: var(--done); }
+.day-row .name { width: 5.5em; font-weight: 700; }
+.day-row .ticks { font-size: 1.3rem; letter-spacing: 0.15em; }
+.day-row .money { margin-left: auto; font-weight: 700; }
+
+/* Progress dots for the streak */
+.dots { display: flex; gap: 6px; margin: 8px 0; }
+.dot { width: 28px; height: 28px; border-radius: 50%; background: var(--line); }
+.dot.on { background: var(--done); }
+
+/* Big balance number */
+.big-number { font-size: 3.2rem; font-weight: 700; line-height: 1.1; margin: 8px 0; }
+.bar { height: 22px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 12px 0 4px; }
+.bar > div { height: 100%; background: var(--done); border-radius: 999px; }
+
+/* Celebration */
+.celebrate { text-align: center; font-size: 1.3rem; }
+.celebrate .emoji { font-size: 4rem; }
+
+/* Bottom menu */
+#nav {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: space-around;
+  background: var(--card); border-top: 2px solid var(--line);
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+}
+#nav a {
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 80px; padding: 4px 8px; border-radius: 12px;
+  color: var(--muted); text-decoration: none; font-size: 0.8rem; font-weight: 700;
+}
+#nav a span { font-size: 1.6rem; line-height: 1.2; }
+#nav a.active { color: var(--accent); background: #E8EEF8; }
+
+/* A list that is also a card keeps some inside space */
+.list.card { padding: 4px 16px; }

@@ -30,8 +30,11 @@ before editing. Keep it up to date when you change how things fit together.
 | --- | --- | --- |
 | Settings | `src/settings.js` | The only place with amounts and thresholds. |
 | Logic | `src/logic/*.js` | Pure functions: data in, numbers out. No screen, no storage, no clock (pass `today` in). |
-| Storage | `src/storage/` *(step 2/4)* | Loads and saves data. Local storage first, Google Sheet later, same functions. |
-| Screens | `src/screens/` *(step 2/3)* | Show data and handle taps. Call logic for any sum; never do money maths here. |
+| Model | `src/model.js` | Reads/changes the saved data (setMeal, addOwnIdea, canEditDay, streakBefore…). Merges Dad's settings over the defaults (`getSettings`). |
+| Storage | `src/storage/local.js` | `loadData()` / `saveData(data)`, async. localStorage now; the Google Sheet version (step 4) keeps the same two functions. |
+| Screens | `src/screens/*.js` | Each exports `renderX({ data, settings, ui })` returning HTML text. No money maths. |
+| App | `src/app.js` | Routes by URL hash (`#today`, `#week`, `#balance`), draws the screen, and maps each `data-action="…"` button to a function in `ACTIONS`. Saves after every change. |
+| Format | `src/ui/format.js` | `euro()`, date labels, `escapeHtml()` (always use it for typed text), meal icons. |
 
 If you find yourself writing a euro amount or a money rule in a screen, move
 it into `calculate.js` (and add a test).
@@ -84,10 +87,31 @@ the tests if the family decides otherwise.
    Decimal grades (e.g. maths 4.5 as a starting point) are compared as numbers.
 8. **Balance** only goes down and stops at €0; any extra is not paid.
 
+## Screens and behaviour
+
+- **Today** (`#today`, default): one day at a time. ◀ ▶ move between days;
+  past days are editable (by family choice) until their week is confirmed.
+  A meal tap toggles done/not done; "Not home" sets `'away'`.
+  Own ideas are saved with the day's date and `amount: null`.
+- **This week** (`#week`): tap a day row to open it on Today.
+  Money is a live preview using `calculateWeek` + `streakBefore`.
+- **My balance** (`#balance`): uses `calculateState`; shows the celebration
+  when `paidOff`, and calm warning texts (in `balance.js`).
+- Reopening the app on a new day jumps back to today (`visibilitychange`).
+
+## Testing screens by hand
+
+Run `python3 -m http.server 8080` in the project folder and open
+http://localhost:8080 (ES modules need a server; opening the file directly won't work).
+
 ## How to make common changes
 
 - **New rate or threshold**: add it to `settings.js`, use `settings.…` in
   `calculate.js`, add a test.
 - **New rule**: write a failing test in `tests/calculate.test.js` first, then
   change `calculate.js`, then run `npm test`.
+- **New button**: add `data-action="name"` in the screen's HTML, and a
+  `name: (btn) => …` entry in `ACTIONS` in `src/app.js`.
+- **New screen**: add `src/screens/x.js`, register it in `SCREENS` in
+  `app.js`, add a link in the `<nav>` in `index.html`.
 - **After any change**: run `npm test`, update this guide and the README status.

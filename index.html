@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Damien's chores</title>
+
+  <!-- Makes it look like an app when added to the iPhone/iPad home screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Chores">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#FAF7F0">
+
+  <!-- Atkinson Hyperlegible: a free font designed to be easy to read -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The screens are drawn in here by src/app.js -->
+  <main id="app"></main>
+
+  <!-- Bottom menu -->
+  <nav id="nav">
+    <a href="#today" data-route="today"><span>☀️</span>Today</a>
+    <a href="#week" data-route="week"><span>📅</span>Week</a>
+    <a href="#balance" data-route="balance"><span>💶</span>Balance</a>
+  </nav>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

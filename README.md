@@ -11,8 +11,8 @@ The rules come from the contract we both signed. The full original spec is in
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | Money rules + tests + docs | ✅ done |
-| 2 | Damien's screens (Today, This week, My balance) | ⏳ next |
-| 3 | Dad's screens (Sunday check, Report, Settings) | ⏳ |
+| 2 | Damien's screens (Today, This week, My balance) | ✅ done (data saved on one device for now) |
+| 3 | Dad's screens (Sunday check, Report, Settings) | ⏳ next |
 | 4 | Shared data in a Google Sheet + install on iPhone/iPad | ⏳ |
 
 ## How it works (in one minute)
@@ -22,6 +22,12 @@ The rules come from the contract we both signed. The full original spec is in
 - All the data (ticks, weeks, grades) is saved in a **Google Sheet in Dad's
   Google Drive**. Both phones read and write the same Sheet. (Coming in step 4.)
 - It costs nothing.
+
+## Open the app
+
+https://mervyn310.github.io/damien-chores/
+
+On iPhone/iPad: open it in **Safari**, tap the Share button, then **Add to Home Screen**.
 
 ## Common changes you can make yourself
 
@@ -34,6 +40,9 @@ The rules come from the contract we both signed. The full original spec is in
 All amounts are in that one file. The rest of the code never has its own
 euro amounts.
 
+### Change a word on a screen
+Open the screen's file in `src/screens/` (e.g. `today.js`), find the text, edit it, commit.
+
 ### Add an "own idea" example for Damien
 Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
 ```js
@@ -45,7 +54,12 @@ Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
 
 | Folder / file | What it is |
 | --- | --- |
+| `index.html`, `styles.css` | The page and its look (colours, font sizes at the top of `styles.css`). |
 | `src/settings.js` | **All amounts and rule numbers.** The one place to edit rates. |
+| `src/app.js` | The conductor: picks the screen and handles every button tap. |
+| `src/screens/` | One file per screen (`today.js`, `week.js`, `balance.js`). Words on screen are here. |
+| `src/model.js` | Helpers to read/change the saved data (tick a meal, add an own idea…). |
+| `src/storage/local.js` | Saves the data. For now on the device only; Google Sheet in step 4. |
 | `src/logic/calculate.js` | The money rules: daily €1, streaks, grades, warnings, balance. Only does sums. |
 | `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |
 | `tests/` | Automatic checks that the sums are right (see below). |
