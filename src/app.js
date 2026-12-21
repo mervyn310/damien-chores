@@ -48,7 +48,7 @@ const ui = {
   sundayWeek: null, agreeDad: false, agreeDamien: false,
   report: null, settingsSaved: false, confirmReset: false,
   connectMsg: '', confirmDisconnect: false,
-  faceIdAvailable: false, faceIdOn: faceIdOn(), faceIdMsg: '',
+  faceIdAvailable: false, faceIdOn: faceIdOn(), faceIdMsg: '', pinNote: '',
 };
 
 function route() {
@@ -60,7 +60,11 @@ function render() {
   const name = route();
   const settings = getSettings(data);
   ui.thisWeek = weekStartOf(todayDate(data));
-  const screen = DAD_SCREENS.includes(name) && !ui.dadUnlocked ? renderPin : SCREENS[name];
+  // Dad screens need the PIN. Exception: a device that is not connected yet
+  // may open the Connect screen, so it can fetch the family's real PIN
+  // from the Google Sheet (otherwise only the default PIN would work there).
+  const openWithoutPin = name === 'connect' && !isConnected();
+  const screen = DAD_SCREENS.includes(name) && !ui.dadUnlocked && !openWithoutPin ? renderPin : SCREENS[name];
   const app = document.getElementById('app');
   app.innerHTML = screen({ data, settings, ui, connected: isConnected(), theme: getTheme() });
   iconify(app);
@@ -129,6 +133,7 @@ const ACTIONS = {
     const pin = document.getElementById('pin')?.value || '';
     ui.dadUnlocked = checkPin(data, pin);
     ui.pinError = !ui.dadUnlocked;
+    if (ui.dadUnlocked) ui.pinNote = '';
     render();
   },
   'faceid-unlock': async () => {
@@ -207,6 +212,13 @@ const ACTIONS = {
       ui.connectMsg = await connect(url); // 'loaded' or 'uploaded'
     } catch {
       ui.connectMsg = 'failed';
+      render();
+      return;
+    }
+    if (!ui.dadUnlocked) {
+      // Connected from the PIN screen: now the family PIN from the Sheet works here.
+      ui.pinNote = 'connected';
+      location.hash = '#dad';
     }
     render();
   },

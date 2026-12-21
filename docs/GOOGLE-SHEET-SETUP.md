@@ -40,8 +40,11 @@ sign-in on Damien's phone. Nobody can find it without the address.
 2. Tap the **Share** button (square with an arrow) → **Add to Home Screen** → **Add**.
 3. Open the app **from the home screen** (not Safari: on iPhone the
    home-screen app keeps its own data).
-4. Tap **👨 Dad**, type the PIN, then **☁️ Google Sheet**.
-5. Paste the web app address and tap **Connect**.
+4. Tap **Dad**, then **Connect to the Google Sheet** (no PIN needed on a
+   device that isn't connected yet).
+5. Paste the web app address and tap **Connect**. From then on the device
+   uses the family PIN saved in the Sheet (set it once, in Settings, on any
+   connected device).
    - On the first device: "The Sheet was empty, so this device's data was
      copied into it." Any ticks already made on that phone are kept.
    - On the next devices: "This device now shows the data from the Sheet."

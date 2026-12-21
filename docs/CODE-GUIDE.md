@@ -120,6 +120,10 @@ the tests if the family decides otherwise.
   `#settings` are listed in `DAD_SCREENS` in `app.js`; while `ui.dadUnlocked`
   is false they show the PIN box instead. Hiding the app relocks.
   The PIN is a family-level lock, not real security (it is stored with the data).
+- The PIN lives in `data.settings.dadPin`, so it syncs through the Sheet.
+  A device that is **not connected** can open `#connect` without the PIN
+  (`openWithoutPin` in `app.js`); otherwise a new device would only accept
+  the default PIN. After connecting it goes back to the PIN screen.
 - **Face ID / Touch ID** (`src/ui/faceid.js`, chosen by Dad 21 Dec 2026 for
   his own devices only): a WebAuthn passkey (platform authenticator, user
   verification required, fixed user handle `dad`). Turned on per device

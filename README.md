@@ -35,6 +35,8 @@ Then connect it to the Google Sheet (Dad → ☁️ Google Sheet), see the setup
 ## Dad's screens
 
 Tap **👨 Dad** and type the PIN. **The first PIN is 1234: change it in Settings.**
+The PIN is saved in the Google Sheet, so you set it once for all devices.
+A new phone shows **Connect to the Google Sheet** first; after that the family PIN works.
 Leaving the app locks Dad's screens again.
 
 **Face ID / Touch ID** (on your own iPhone and iPads only): open the Dad

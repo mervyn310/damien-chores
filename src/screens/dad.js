@@ -14,13 +14,24 @@ import { euro, shortDate, dayLabel, escapeHtml, mealMark } from '../ui/format.js
 
 // ── PIN + menu ─────────────────────────────────────────────────
 
-export function renderPin({ ui }) {
+export function renderPin({ ui, connected }) {
   const faceId = ui.faceIdOn ? `
     <button class="primary" data-action="faceid-unlock">👨 Open with Face ID</button>
     ${ui.faceIdMsg === 'failed' ? '<p style="color:var(--danger)"><strong>Face ID didn\'t work. Try again or use the PIN.</strong></p>' : ''}
     <p class="muted">Or type the PIN:</p>` : '';
+  // A new device that isn't connected only knows the default PIN.
+  const connectFirst = connected ? '' : `
+    <div class="card warn">
+      <strong>☁️ New phone or iPad?</strong>
+      <p>Connect it to the Google Sheet first. Then your own PIN works here.</p>
+      <a href="#connect"><button class="secondary" style="margin-bottom:0">☁️ Connect to the Google Sheet</button></a>
+    </div>`;
+  const connectedNote = ui.pinNote === 'connected'
+    ? '<div class="card good">✅ Connected. Now type your own PIN.</div>' : '';
   return `
     <h1>🔒 Dad</h1>
+    ${connectedNote}
+    ${connectFirst}
     ${faceId}
     <div class="card">
       <p>Type the PIN.</p>
@@ -42,7 +53,8 @@ export function renderDadMenu({ data, settings, connected, ui }) {
   return `
     <h1>👨 Dad</h1>
     ${reminder}
-    ${defaultPin ? '<div class="card warn">⚠️ The PIN is still 1234. Change it in Settings.</div>' : ''}
+    ${!connected ? '<div class="card warn">☁️ This device is not connected to the Google Sheet. Connect it below, so it uses the family PIN and data.</div>'
+    : defaultPin ? '<div class="card warn">⚠️ The PIN is still 1234. Change it in Settings (once: it is saved in the Sheet for all devices).</div>' : ''}
     <a href="#sunday"><button class="big"><span class="icon">✅</span><span>Sunday check</span></button></a>
     <a href="#report"><button class="big"><span class="icon">📄</span><span>School report</span></button></a>
     <a href="#settings"><button class="big"><span class="icon">⚙️</span><span>Settings</span></button></a>
@@ -264,6 +276,7 @@ const CONNECT_MESSAGES = {
 export function renderConnect({ ui, connected }) {
   const msg = CONNECT_MESSAGES[ui.connectMsg];
   const msgHtml = msg ? `<div class="card ${msg[0]}">${msg[1]}</div>` : '';
+  const backLink = ui.dadUnlocked ? '← Dad menu' : '← Back';
   const body = connected ? `
     <div class="card good">✅ This device is connected to the Google Sheet. Both phones see the same data.</div>
     <button class="secondary" data-action="sheet-disconnect" ${ui.confirmDisconnect ? 'style="border-color:var(--danger);color:var(--danger)"' : ''}>
@@ -279,5 +292,5 @@ export function renderConnect({ ui, connected }) {
     <h1>☁️ Google Sheet</h1>
     ${msgHtml}
     ${body}
-    <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
+    <a href="#dad" class="link" style="display:block;margin-top:16px">${backLink}</a>`;
 }
