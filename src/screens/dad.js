@@ -1,6 +1,6 @@
 // DAD's screens, behind the PIN:
 //   #dad       → PIN box, then a menu
-//   #sunday    → Sunday check: room, own-idea amounts, both confirm
+//   #sunday    → Sunday check: room, laundry, own-idea amounts, both confirm
 //   #report    → enter grades from the school report
 //   #settings  → change rates and the PIN
 //
@@ -97,11 +97,12 @@ export function renderSunday({ data, settings, ui }) {
     <h2>🍽️ Meals: ${money.daysComplete} of 7 days</h2>
     <ul class="list card">${grid}</ul>
 
-    <h2>🛏️ Is the room tidy?</h2>
+    ${money.checks.map((chk) => `
+    <h2>${chk.icon} ${chk.question}</h2>
     <div style="display:flex;gap:10px">
-      <button class="big ${week.roomTidy ? 'done' : ''}" data-action="room" data-tidy="1" ${locked ? 'disabled' : ''}>✅ Yes</button>
-      <button class="big ${!week.roomTidy ? 'away' : ''}" data-action="room" data-tidy="0" ${locked ? 'disabled' : ''}>❌ No</button>
-    </div>
+      <button class="big ${chk.done ? 'done' : ''}" data-action="check" data-id="${chk.id}" data-done="1" ${locked ? 'disabled' : ''}>✅ Yes</button>
+      <button class="big ${!chk.done ? 'away' : ''}" data-action="check" data-id="${chk.id}" data-done="0" ${locked ? 'disabled' : ''}>❌ No</button>
+    </div>`).join('')}
 
     <h2>💡 Own ideas</h2>
     ${ideas}
@@ -109,7 +110,7 @@ export function renderSunday({ data, settings, ui }) {
     <h2>💶 This week pays</h2>
     <ul class="list card">
       <li>🍽️ Meals<span class="amount">${euro(money.mealsPay)}</span></li>
-      <li>🛏️ Room<span class="amount">${euro(money.roomPay)}</span></li>
+      ${money.checks.map((chk) => `<li>${chk.icon} ${chk.label}<span class="amount">${euro(chk.pay)}</span></li>`).join('')}
       <li>💡 Own ideas<span class="amount">${euro(money.ownIdeasPay)}</span></li>
       <li>🔥 Full week bonus<span class="amount">${euro(money.streakBonus)}</span></li>
       ${money.bigStreakBonus ? `<li>🏆 Big streak bonus<span class="amount">${euro(money.bigStreakBonus)}</span></li>` : ''}
@@ -187,6 +188,7 @@ export const SETTING_FIELDS = [
   ['startBalance', '💶 Loan to pay off (€)'],
   ['chores.allMealsPerDay', '🍽️ All 3 meals in a day (€)'],
   ['chores.roomTidy', '🛏️ Tidy room (€)'],
+  ['chores.laundry', '🧺 Laundry done and folded (€)'],
   ['chores.weekStreakBonus', '🔥 Full week bonus (€)'],
   ['chores.bigStreakBonus', '🏆 Big streak bonus (€)'],
   ['chores.bigStreakWeeks', '🏆 Weeks for big streak'],

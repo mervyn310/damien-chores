@@ -13,7 +13,7 @@
 //     days: {                           // one entry per day that has ticks
 //       '2026-12-21': { breakfast: true, lunch: 'away', dinner: true },
 //     },                                // 'away' (not home) counts as done
-//     roomTidy: true,                   // Dad's Sunday room check
+//     checks: { room: true, laundry: false },  // Dad's Sunday checks (settings.weeklyChecks)
 //     ownIdeas: [ { text: 'Vacuumed', amount: 3 } ],  // amount set by Dad (null = not yet)
 //     confirmed: true,                  // locked on Sunday by both
 //   }
@@ -36,6 +36,12 @@ export function isDayComplete(day) {
   return MEALS.every((meal) => Boolean(day[meal]));
 }
 
+/** Is this Sunday check ticked? (Older saved weeks used `roomTidy` for the room.) */
+export function isChecked(week, id) {
+  if (week.checks && id in week.checks) return Boolean(week.checks[id]);
+  return id === 'room' ? Boolean(week.roomTidy) : false;
+}
+
 /** An own-idea amount, kept between the min and max in settings. null → 0 (not set yet). */
 export function ownIdeaAmount(amount, settings) {
   if (amount === null || amount === undefined || amount === '') return 0;
@@ -55,11 +61,15 @@ export function calculateWeek(week, settings, streakCountBefore = 0) {
 
   const daysComplete = dates.filter((d) => isDayComplete(week.days?.[d])).length;
   const mealsPay = daysComplete * c.allMealsPerDay;
-  const roomPay = week.roomTidy ? c.roomTidy : 0;
+  const checks = (settings.weeklyChecks || []).map((chk) => {
+    const done = isChecked(week, chk.id);
+    return { ...chk, done, pay: done ? (c[chk.payKey] || 0) : 0 };
+  });
+  const checksPay = checks.reduce((sum, chk) => sum + chk.pay, 0);
   const ownIdeasPay = (week.ownIdeas || [])
     .reduce((sum, idea) => sum + ownIdeaAmount(idea.amount, settings), 0);
 
-  const isStreakWeek = daysComplete === 7 && Boolean(week.roomTidy);
+  const isStreakWeek = daysComplete === 7 && checks.every((chk) => chk.done);
   const streakBonus = isStreakWeek ? c.weekStreakBonus : 0;
 
   let streakCountAfter = isStreakWeek ? streakCountBefore + 1 : 0;
@@ -69,12 +79,13 @@ export function calculateWeek(week, settings, streakCountBefore = 0) {
     streakCountAfter = 0; // counter starts again after the big bonus
   }
 
-  const total = mealsPay + roomPay + ownIdeasPay + streakBonus + bigStreakBonus;
+  const total = mealsPay + checksPay + ownIdeasPay + streakBonus + bigStreakBonus;
 
   return {
     daysComplete,
     mealsPay,
-    roomPay,
+    checks,      // one line per Sunday check: { id, icon, label, done, pay }
+    checksPay,
     ownIdeasPay,
     isStreakWeek,
     streakBonus,

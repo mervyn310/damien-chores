@@ -9,7 +9,7 @@
 import { loadData, saveData } from './storage/local.js';
 import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
-  checkPin, setRoomTidy, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
+  checkPin, setCheck, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
   saveReport, deleteReport, saveSettings, getOverdueWeeks,
 } from './model.js';
 import { DEFAULT_SETTINGS } from './settings.js';
@@ -110,7 +110,7 @@ const ACTIONS = {
 
   'sunday-prev': () => { ui.sundayWeek = addDays(ui.sundayWeek, -7); resetAgree(); render(); },
   'sunday-next': () => { ui.sundayWeek = addDays(ui.sundayWeek, 7); resetAgree(); render(); },
-  'room': (btn) => change(() => setRoomTidy(data, ui.sundayWeek, btn.dataset.tidy === '1')),
+  'check': (btn) => change(() => setCheck(data, ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1')),
   'idea-amount': (btn) => change(() => setIdeaAmount(data, ui.sundayWeek, Number(btn.dataset.i), Number(btn.dataset.amount))),
   'idea-remove': (btn) => change(() => removeIdea(data, ui.sundayWeek, Number(btn.dataset.i))),
   'agree-dad': () => { ui.agreeDad = !ui.agreeDad; render(); },

@@ -1,5 +1,5 @@
 // THIS WEEK screen.
-// Monday–Sunday with the meal ticks, streak progress, room check,
+// Monday–Sunday with the meal ticks, streak progress, Sunday checks,
 // own ideas, and the money so far. Tap a day to open it on Today.
 
 import { MEALS, isDayComplete, calculateWeek, ownIdeaAmount } from '../logic/calculate.js';
@@ -35,9 +35,8 @@ export function renderWeek({ data, settings, ui }) {
 
   const dots = Array.from({ length: 7 }, (_, i) => `<div class="dot ${i < money.daysComplete ? 'on' : ''}"></div>`).join('');
 
-  const room = week.roomTidy
-    ? `✅ Room tidy <span class="amount">${euro(c.roomTidy)}</span>`
-    : week.confirmed ? '❌ Room not tidy' : '🛏️ Room check on Sunday';
+  const checks = money.checks.map((chk) => `<li>${chk.done ? '✅' : week.confirmed ? '❌' : chk.icon} ${chk.label}
+      <span class="amount">${chk.done ? euro(chk.pay) : '<span class="muted">Sunday</span>'}</span></li>`).join('');
 
   const ideas = week.ownIdeas.length
     ? week.ownIdeas.map((i) => `<li>💡 ${escapeHtml(i.text)}<span class="amount">${
@@ -62,13 +61,13 @@ export function renderWeek({ data, settings, ui }) {
     <div class="card">
       <strong>${money.daysComplete} of 7 days</strong>
       <div class="dots">${dots}</div>
-      <span class="muted">All 7 days + tidy room = ${euro(c.weekStreakBonus)} bonus.</span>
+      <span class="muted">All 7 days + all Sunday checks = ${euro(c.weekStreakBonus)} bonus.</span>
     </div>
 
     ${rows}
 
-    <h2>🛏️ Room</h2>
-    <ul class="list card"><li>${room}</li></ul>
+    <h2>✅ Sunday checks</h2>
+    <ul class="list card">${checks}</ul>
 
     <h2>💡 Own ideas</h2>
     <ul class="list card">${ideas}</ul>
@@ -76,7 +75,7 @@ export function renderWeek({ data, settings, ui }) {
     <h2>💶 Money ${week.confirmed ? '' : 'so far'}</h2>
     <ul class="list card">
       <li>🍽️ Meals (${money.daysComplete} days)<span class="amount">${euro(money.mealsPay)}</span></li>
-      <li>🛏️ Room<span class="amount">${euro(money.roomPay)}</span></li>
+      ${money.checks.map((chk) => `<li>${chk.icon} ${chk.label}<span class="amount">${euro(chk.pay)}</span></li>`).join('')}
       <li>💡 Own ideas<span class="amount">${euro(money.ownIdeasPay)}</span></li>
       ${streakLine}${bigLine}
       <li><strong>Total</strong><span class="amount" style="font-size:1.3rem">${euro(money.total)}</span></li>

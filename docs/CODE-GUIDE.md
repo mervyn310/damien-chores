@@ -47,7 +47,7 @@ Dates are always text `'YYYY-MM-DD'`. A week is named by its Monday.
 week = {
   weekStart: '2026-12-21',
   days: { '2026-12-21': { breakfast: true, lunch: 'away', dinner: false } },
-  roomTidy: true,                               // Dad's Sunday check
+  checks: { room: true, laundry: false },       // Dad's Sunday checks (settings.weeklyChecks)
   ownIdeas: [{ text: 'Vacuumed', amount: 3 }],   // amount null until Dad sets it
   confirmed: true,                               // locked; counts towards balance
 }
@@ -92,7 +92,11 @@ the tests if the family decides otherwise.
 6. **Own-idea amounts** are kept between €2 and €5; not yet set = €0.
 7. **Level-up bonus** only when the subject was on the previous report.
    Decimal grades (e.g. maths 4.5 as a starting point) are compared as numbers.
-8. **Balance** only goes down and stops at €0; any extra is not paid.
+8. **Sunday checks** are a list in `settings.weeklyChecks` (room, laundry
+   added by Dad 21 Dec 2026). Each pays `chores[payKey]`; all are required
+   for the streak. Old weeks saved with `roomTidy` are still read
+   (`isChecked`).
+9. **Balance** only goes down and stops at €0; any extra is not paid.
 
 ## Screens and behaviour
 

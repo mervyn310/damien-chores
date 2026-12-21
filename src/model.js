@@ -28,14 +28,14 @@ export function todayDate(data) {
 /** The week that starts on this Monday. Creates an empty one if needed. */
 export function getWeek(data, weekStart) {
   if (!data.weeks[weekStart]) {
-    data.weeks[weekStart] = { weekStart, days: {}, roomTidy: false, ownIdeas: [], confirmed: false };
+    data.weeks[weekStart] = { weekStart, days: {}, checks: {}, ownIdeas: [], confirmed: false };
   }
   return data.weeks[weekStart];
 }
 
 /** Read-only look at a week (does not create it). */
 export function peekWeek(data, weekStart) {
-  return data.weeks[weekStart] || { weekStart, days: {}, roomTidy: false, ownIdeas: [], confirmed: false };
+  return data.weeks[weekStart] || { weekStart, days: {}, checks: {}, ownIdeas: [], confirmed: false };
 }
 
 /**
@@ -90,8 +90,11 @@ export function checkPin(data, pin) {
   return String(pin) === String(getSettings(data).dadPin);
 }
 
-export function setRoomTidy(data, weekStart, tidy) {
-  getWeek(data, weekStart).roomTidy = tidy;
+/** Dad ticks (or unticks) a Sunday check, e.g. id 'room' or 'laundry'. */
+export function setCheck(data, weekStart, id, done) {
+  const week = getWeek(data, weekStart);
+  week.checks = { ...(week.checks || {}), [id]: done };
+  if (id === 'room') delete week.roomTidy; // old field, no longer used
 }
 
 /** Dad sets the € for one own-idea job (by its position in the week's list). */

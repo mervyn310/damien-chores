@@ -34,7 +34,7 @@ On iPhone/iPad: open it in **Safari**, tap the Share button, then **Add to Home 
 Tap **👨 Dad** and type the PIN. **The first PIN is 1234: change it in Settings.**
 Leaving the app locks Dad's screens again.
 
-- **Sunday check**: tick the room, pick €2–€5 for each own idea, both tap
+- **Sunday check**: tick the room and the laundry, pick €2–€5 for each own idea, both tap
   "agrees", then **Confirm week**. The week is locked and added to the balance.
   Made a mistake? The most recent confirmed week has an "Unlock" link.
 - **School report**: enter the date and each subject's grade. The payout
@@ -57,6 +57,12 @@ euro amounts.
 
 ### Change a word on a screen
 Open the screen's file in `src/screens/` (e.g. `today.js`), find the text, edit it, commit.
+
+### Add another Sunday check (like room or laundry)
+In `src/settings.js`, add a line to `weeklyChecks` (copy the laundry line and
+change `id`, `icon`, `label`, `question`, `payKey`), and add its amount under
+`chores` with the same name as `payKey`. Every check is needed for the
+full-week streak bonus.
 
 ### Add an "own idea" example for Damien
 Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
@@ -90,7 +96,7 @@ npm test
 ```
 
 It checks every rule, including all the examples from the contract
-(for example "full week + tidy room = €15").
+(for example "full week + tidy room + laundry = €18").
 
 ## Asking Claude to change something later
 

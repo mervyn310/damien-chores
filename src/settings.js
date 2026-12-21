@@ -19,13 +19,22 @@ export const DEFAULT_SETTINGS = {
   chores: {
     allMealsPerDay: 1,       // € for a day with breakfast, lunch AND dinner ticked
     roomTidy: 3,             // € when Dad confirms the room is tidy on Sunday
-    weekStreakBonus: 5,      // € extra for a full week (7 days all meals + tidy room)
+    laundry: 3,              // € when Dad confirms the laundry is done and folded on Sunday
+    weekStreakBonus: 5,      // € extra for a full week (7 days all meals + every Sunday check)
     bigStreakBonus: 15,      // € extra when the streak counter reaches bigStreakWeeks
     bigStreakWeeks: 4,       // full weeks in a row needed for the big bonus
     ownIdeaMin: 2,           // lowest € Dad can give for an "own idea" job
     ownIdeaMax: 5,           // highest € Dad can give for an "own idea" job
     unconfirmedWeeksAllowed: 1, // weeks in a row that can go unconfirmed before the streak resets
   },
+
+  // The checks Dad does on Sunday. Each pays the € found under "chores"
+  // with the name in payKey, and ALL of them are needed for the full-week
+  // streak. To add one: add a line here and its amount under "chores".
+  weeklyChecks: [
+    { id: 'room', icon: '🛏️', label: 'Room tidy', question: 'Is the room tidy?', payKey: 'roomTidy' },
+    { id: 'laundry', icon: '🧺', label: 'Laundry done and folded', question: 'Is the laundry done and folded?', payKey: 'laundry' },
+  ],
 
   // Grades from the official school report (scale 1–8).
   // Read from the top down: the first line whose "minGrade" is reached pays.
