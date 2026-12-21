@@ -73,13 +73,20 @@ These were chosen to be fair and simple. Change them in `calculate.js` and
 the tests if the family decides otherwise.
 
 1. **Only confirmed weeks count** for balance, streaks and warnings.
-2. **A skipped week** (never confirmed) resets the streak counter to 0, but is
-   not counted as a €0 week for warnings (e.g. holidays).
+2. **Unconfirmed weeks** (agreed with Dad 21 Dec 2026): a finished week that
+   was never confirmed shows a 🚩 red flag on Damien's Today and Balance
+   screens ("Remind Dad!") and on Dad's menu. It does not count as a €0 week.
+   One unconfirmed week does not break the streak; two or more in a row reset
+   it (`chores.unconfirmedWeeksAllowed`, see `streakSurvivesGap` and
+   `overdueWeeks`). Weeks can still be confirmed late from the Sunday check,
+   which opens on the oldest unconfirmed week.
 3. **€0 week** means the week's chore total is €0. Grade money does not count
-   for this.
-4. **Warnings clear**: a plain warning ("Let's talk") clears after 1 paid week.
-   No Wi-Fi and take-back clear after 2 paid weeks in a row (spec). A new €0
-   week never lowers the level.
+   (confirmed by Dad).
+4. **Warnings** (agreed with Dad 21 Dec 2026): "Let's talk" clears after 1
+   paid week. No Wi-Fi and take-back also end after 1 paid week, then a calm
+   "be careful" note (`STATUS.CAREFUL`) stays until `paidWeeksToRecover` (2)
+   paid weeks in a row. A €0 week during "be careful" brings the ended
+   sanction straight back. See `nextWarningState`.
 5. **Order on the same day**: a week (counted on its Sunday) comes before a
    report with the same date.
 6. **Own-idea amounts** are kept between €2 and €5; not yet set = €0.

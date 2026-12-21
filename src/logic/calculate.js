@@ -26,7 +26,7 @@
 // Subject names are compared in lower case ("Maths" = "maths").
 // ─────────────────────────────────────────────────────────────
 
-import { addDays, daysOfWeek } from './dates.js';
+import { addDays, daysOfWeek, weekStartOf as weekStartOfDate } from './dates.js';
 
 export const MEALS = ['breakfast', 'lunch', 'dinner'];
 
@@ -115,6 +115,7 @@ export function calculateReport(report, previousReport, settings) {
 export const STATUS = {
   NORMAL: 'normal',
   WARNING: 'warning',     // "Let's talk"
+  CAREFUL: 'careful',     // after No Wi-Fi / take-back ends: "be careful" (preventative)
   NO_WIFI: 'noWifi',      // no Wi-Fi after school until 6 pm
   TAKE_BACK: 'takeBack',  // Dad takes the computer back
 };
@@ -123,32 +124,68 @@ const LEVELS = [STATUS.NORMAL, STATUS.WARNING, STATUS.NO_WIFI, STATUS.TAKE_BACK]
 /**
  * Moves the warning status on by one confirmed week.
  *
- * state = { level: 0–3, zeroWeeks: n, paidWeeks: n }  (level is an index into LEVELS)
+ * state = { level: 0–3, zeroWeeks: n, paidWeeks: n, careful: 0|2|3 }
+ *   level   = index into LEVELS (normal, warning, no Wi-Fi, take-back)
+ *   careful = the level that ended, while in the "be careful" period (0 = not)
  *
- * - A €0 week adds to zeroWeeks; the level goes up when a threshold is reached
- *   (it never goes down because of a €0 week).
- * - A paid week adds to paidWeeks. A plain warning clears after 1 paid week.
- *   No Wi-Fi / take-back clear after `paidWeeksToRecover` paid weeks in a row.
+ * Rules (agreed with Dad, 21 Dec 2026):
+ * - A €0 week adds to zeroWeeks; the level goes up when a threshold is reached.
+ * - "Let's talk" clears after 1 paid week.
+ * - No Wi-Fi / take-back also end after 1 paid week, but then show a calm
+ *   "be careful" warning until `paidWeeksToRecover` paid weeks in a row.
+ * - A €0 week during "be careful" brings back the level that had ended.
  */
 export function nextWarningState(state, weekTotal, settings) {
   const z = settings.zeroWeeks;
-  let { level, zeroWeeks, paidWeeks } = state;
+  const thresholds = [0, z.warningAt, z.noWifiAt, z.takeBackAt];
+  let { level, zeroWeeks, paidWeeks, careful = 0 } = state;
 
   if (weekTotal <= 0) {
     zeroWeeks += 1;
     paidWeeks = 0;
+    if (careful) {
+      // Back to the level that had ended, and keep counting from there.
+      level = careful;
+      zeroWeeks = Math.max(zeroWeeks, thresholds[careful]);
+      careful = 0;
+    }
     let reached = 0;
-    if (zeroWeeks >= z.warningAt) reached = 1;
-    if (zeroWeeks >= z.noWifiAt) reached = 2;
-    if (zeroWeeks >= z.takeBackAt) reached = 3;
+    for (let i = 1; i < thresholds.length; i++) if (zeroWeeks >= thresholds[i]) reached = i;
     level = Math.max(level, reached);
   } else {
     zeroWeeks = 0;
     paidWeeks += 1;
     if (level === 1) level = 0;
-    if (level >= 2 && paidWeeks >= z.paidWeeksToRecover) level = 0;
+    if (level >= 2) { careful = level; level = 0; }
+    if (careful && paidWeeks >= z.paidWeeksToRecover) careful = 0;
   }
-  return { level, zeroWeeks, paidWeeks, status: LEVELS[level] };
+  const status = careful ? STATUS.CAREFUL : LEVELS[level];
+  return { level, zeroWeeks, paidWeeks, careful, status };
+}
+
+/**
+ * Does the streak carry over from the confirmed week `prevWeekStart` to the
+ * confirmed week `weekStart`? Yes if they are next to each other, or if the
+ * number of unconfirmed weeks between them is small enough (settings).
+ */
+export function streakSurvivesGap(prevWeekStart, weekStart, settings) {
+  const allowed = settings.chores.unconfirmedWeeksAllowed ?? 1;
+  return weekStart <= addDays(prevWeekStart, 7 * (allowed + 1));
+}
+
+/**
+ * Ended weeks (Monday–Sunday all in the past) that were never confirmed.
+ * weeks: all saved weeks. today: 'YYYY-MM-DD'. Returns Mondays, oldest first.
+ */
+export function overdueWeeks(weeks, settings, today) {
+  const confirmed = new Set(weeks.filter((w) => w.confirmed).map((w) => w.weekStart));
+  const out = [];
+  let monday = weekStartOfDate(settings.startDate);
+  while (addDays(monday, 6) < today) {
+    if (!confirmed.has(monday)) out.push(monday);
+    monday = addDays(monday, 7);
+  }
+  return out;
 }
 
 /**
@@ -158,9 +195,10 @@ export function nextWarningState(state, weekTotal, settings) {
  * Only confirmed weeks count. Unconfirmed weeks are ignored here (the
  * "This week" screen previews them with calculateWeek).
  *
- * Streak counter: carries from one week to the next, but if a week was
- * skipped (never confirmed), the counter starts again at 0.
- * Warning status: skipped weeks (e.g. holidays) are simply not counted.
+ * Streak counter: carries from one confirmed week to the next. One week
+ * that was never confirmed is skipped over (the streak survives); two or
+ * more unconfirmed weeks in a row reset it to 0.
+ * Warning status: unconfirmed weeks are not counted as €0 weeks.
  */
 export function calculateState(data, settings) {
   const weeks = (data.weeks || [])
@@ -190,7 +228,7 @@ export function calculateState(data, settings) {
     let earned;
     let detail;
     if (ev.kind === 'week') {
-      const continues = lastWeekStart && addDays(lastWeekStart, 7) === ev.week.weekStart;
+      const continues = lastWeekStart && streakSurvivesGap(lastWeekStart, ev.week.weekStart, settings);
       const before = continues ? streakCount : 0;
       detail = calculateWeek(ev.week, settings, before);
       streakCount = detail.streakCountAfter;
@@ -213,6 +251,7 @@ export function calculateState(data, settings) {
     paidOff: balance === 0,
     streakCount,
     warningStatus: warning.status,
+    carefulAfter: warning.careful === 3 ? STATUS.TAKE_BACK : warning.careful === 2 ? STATUS.NO_WIFI : null,
     zeroWeeks: warning.zeroWeeks,
     history,
   };

@@ -6,8 +6,8 @@
 
 import { MEALS, isDayComplete } from '../logic/calculate.js';
 import { weekStartOf, addDays } from '../logic/dates.js';
-import { peekWeek, canEditDay, todayDate } from '../model.js';
-import { euro, dayLabel, escapeHtml, MEAL_INFO } from '../ui/format.js';
+import { peekWeek, canEditDay, todayDate, getOverdueWeeks } from '../model.js';
+import { euro, dayLabel, escapeHtml, MEAL_INFO, overdueBanner } from '../ui/format.js';
 
 export function renderToday({ data, settings, ui }) {
   const date = ui.date;
@@ -74,6 +74,7 @@ export function renderToday({ data, settings, ui }) {
       </div>
       <button class="arrow" data-action="day-next" ${canGoForward ? '' : 'disabled'} aria-label="Next day">▶</button>
     </div>
+    ${isToday ? overdueBanner(getOverdueWeeks(data)) : ''}
     ${lockNote}
     ${mealButtons}
     ${status}

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_SETTINGS as S } from '../src/settings.js';
 import {
-  calculateWeek, calculateReport, calculateState, nextWarningState, ownIdeaAmount, STATUS,
+  calculateWeek, calculateReport, calculateState, nextWarningState, ownIdeaAmount, overdueWeeks, STATUS,
 } from '../src/logic/calculate.js';
 import { daysOfWeek, weekStartOf, addDays, today } from '../src/logic/dates.js';
 
@@ -95,9 +95,23 @@ test('streak counter carries across confirmed weeks and pays the big bonus on we
   assert.equal(state.balance, 1600 - 90);
 });
 
-test('a skipped (unconfirmed) week resets the streak counter', () => {
-  const weeks = [makeWeek(MON), makeWeek(addDays(MON, 14))];
-  assert.equal(calculateState({ weeks }, S).streakCount, 1);
+test('one unconfirmed week keeps the streak; two in a row reset it', () => {
+  assert.equal(calculateState({ weeks: [makeWeek(MON), makeWeek(addDays(MON, 14))] }, S).streakCount, 2);
+  assert.equal(calculateState({ weeks: [makeWeek(MON), makeWeek(addDays(MON, 21))] }, S).streakCount, 1);
+});
+
+test('unconfirmed weeks are not €0 weeks for warnings', () => {
+  const state = calculateState({ weeks: [emptyWeek(MON), emptyWeek(addDays(MON, 14))] }, S);
+  assert.equal(state.warningStatus, STATUS.NO_WIFI); // 2 confirmed €0 weeks, the gap is ignored
+});
+
+test('overdue weeks: ended weeks that were never confirmed', () => {
+  const weeks = [makeWeek(MON)]; // 21–27 Dec confirmed
+  // On Wed 13 Jan: weeks of 28 Dec and 4 Jan are overdue
+  assert.deepEqual(overdueWeeks(weeks, S, '2027-01-13'), ['2026-12-28', '2027-01-04']);
+  // On Sunday the 27th the current week is not overdue yet; on Monday it is
+  assert.deepEqual(overdueWeeks([], S, '2026-12-27'), []);
+  assert.deepEqual(overdueWeeks([], S, '2026-12-28'), ['2026-12-21']);
 });
 
 test('unconfirmed weeks do not change the balance', () => {
@@ -112,15 +126,32 @@ test('warning ladder: 1 → warning, 2 → no Wi-Fi, 4 → take back', () => {
   assert.deepEqual(seen, [STATUS.WARNING, STATUS.NO_WIFI, STATUS.NO_WIFI, STATUS.TAKE_BACK]);
 });
 
-test('back to normal: warning clears after 1 paid week, no Wi-Fi needs 2 in a row', () => {
-  let st = nextWarningState({ level: 0, zeroWeeks: 0, paidWeeks: 0 }, 0, S);
+test('Let us talk warning clears after 1 paid week', () => {
+  const st = nextWarningState({ level: 0, zeroWeeks: 0, paidWeeks: 0 }, 0, S);
+  assert.equal(st.status, STATUS.WARNING);
   assert.equal(nextWarningState(st, 5, S).status, STATUS.NORMAL);
+});
 
-  st = { level: 2, zeroWeeks: 2, paidWeeks: 0 };
+test('No Wi-Fi ends after 1 paid week, then "be careful" until 2 paid weeks in a row', () => {
+  let st = { level: 2, zeroWeeks: 2, paidWeeks: 0 };
   st = nextWarningState(st, 5, S);
-  assert.equal(st.status, STATUS.NO_WIFI);
+  assert.equal(st.status, STATUS.CAREFUL);
   st = nextWarningState(st, 5, S);
   assert.equal(st.status, STATUS.NORMAL);
+});
+
+test('a €0 week during "be careful" brings back the sanction that had ended', () => {
+  let st = nextWarningState({ level: 2, zeroWeeks: 2, paidWeeks: 0 }, 5, S);
+  st = nextWarningState(st, 0, S);
+  assert.equal(st.status, STATUS.NO_WIFI);
+  st = nextWarningState(st, 0, S); // 3rd €0 week → still no Wi-Fi
+  st = nextWarningState(st, 0, S); // 4th → take back
+  assert.equal(st.status, STATUS.TAKE_BACK);
+
+  let tb = nextWarningState({ level: 3, zeroWeeks: 4, paidWeeks: 0 }, 5, S);
+  assert.equal(tb.status, STATUS.CAREFUL);
+  tb = nextWarningState(tb, 0, S);
+  assert.equal(tb.status, STATUS.TAKE_BACK);
 });
 
 test('first report has no level-up bonus; grade 4.5 → 5 is a level up', () => {

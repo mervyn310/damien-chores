@@ -66,6 +66,7 @@ p  { margin: 8px 0; }
 }
 .card.good { background: var(--done-bg); border-color: var(--done); }
 .card.warn { background: var(--warn-bg); border-color: #E8C766; }
+.card.flag { background: #FDECEC; border-color: #D9534F; }   /* red flag: week not confirmed */
 
 /* Big buttons */
 button { font: inherit; cursor: pointer; }

@@ -12,7 +12,7 @@
 export const DEFAULT_SETTINGS = {
   // The loan
   startBalance: 1600,        // € still to pay after the €400 deposit
-  startDate: '2026-12-20',   // the day the loan started (YYYY-MM-DD)
+  startDate: '2026-12-21',   // first chore day, a Monday (loan signed Sun 20 Dec 2026)
   timeZone: 'Europe/Amsterdam',
 
   // Chores
@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
     bigStreakWeeks: 4,       // full weeks in a row needed for the big bonus
     ownIdeaMin: 2,           // lowest € Dad can give for an "own idea" job
     ownIdeaMax: 5,           // highest € Dad can give for an "own idea" job
+    unconfirmedWeeksAllowed: 1, // weeks in a row that can go unconfirmed before the streak resets
   },
 
   // Grades from the official school report (scale 1–8).
@@ -53,7 +54,8 @@ export const DEFAULT_SETTINGS = {
     warningAt: 1,            // "Let's talk"
     noWifiAt: 2,             // no Wi-Fi after school until 6 pm
     takeBackAt: 4,           // Dad takes the computer back
-    paidWeeksToRecover: 2,   // paid weeks in a row to get back to normal
+    paidWeeksToRecover: 2,   // after No Wi-Fi / take-back: paid weeks in a row until the
+                             // "be careful" warning goes away (1 paid week ends the sanction)
   },
 
   // Ideas shown to Damien on the "Own idea" screen

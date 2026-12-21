@@ -39,3 +39,14 @@ export function mealMark(value) {
   if (value === 'away') return '🏠';
   return value ? '✅' : '⬜';
 }
+
+/**
+ * Red flag for Damien when a finished week was never confirmed,
+ * so he can remind Dad. overdue: list of Mondays (oldest first).
+ */
+export function overdueBanner(overdue) {
+  if (!overdue.length) return '';
+  const weeks = overdue.map((m) => 'week of ' + shortDate(m)).join(', ');
+  return `<div class="card flag">🚩 <strong>Remind Dad!</strong><br>
+    The Sunday check is not done for the ${weeks}.</div>`;
+}

@@ -6,7 +6,7 @@
 
 import { DEFAULT_SETTINGS } from './settings.js';
 import { weekStartOf, today, addDays } from './logic/dates.js';
-import { calculateState } from './logic/calculate.js';
+import { calculateState, streakSurvivesGap, overdueWeeks } from './logic/calculate.js';
 
 /** Default settings with Dad's saved changes on top. */
 export function getSettings(data) {
@@ -71,8 +71,8 @@ export function getState(data) {
 }
 
 /**
- * The streak counter going into this week: the counter after last week,
- * or 0 if last week was not confirmed (a gap breaks the streak).
+ * The streak counter going into this week: the counter after the last
+ * confirmed week, or 0 if too many weeks in between were never confirmed.
  */
 export function streakBefore(data, weekStart) {
   const earlier = Object.values(data.weeks)
@@ -80,7 +80,7 @@ export function streakBefore(data, weekStart) {
   if (!earlier.length) return 0;
   const state = calculateState({ weeks: earlier, reports: [] }, getSettings(data));
   const last = earlier.map((w) => w.weekStart).sort().pop();
-  return last === addDays(weekStart, -7) ? state.streakCount : 0;
+  return streakSurvivesGap(last, weekStart, getSettings(data)) ? state.streakCount : 0;
 }
 
 // ── Dad's actions ─────────────────────────────────────────────
@@ -144,4 +144,9 @@ export function deleteReport(data, date) {
 /** Save Dad's settings changes (only what differs is kept by the caller). */
 export function saveSettings(data, settings) {
   data.settings = settings;
+}
+
+/** Weeks that have ended but were never confirmed (for the reminder flags). */
+export function getOverdueWeeks(data) {
+  return overdueWeeks(Object.values(data.weeks), getSettings(data), todayDate(data));
 }

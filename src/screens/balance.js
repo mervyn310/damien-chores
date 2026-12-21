@@ -3,15 +3,23 @@
 // (calm wording), and the history of confirmed weeks and reports.
 
 import { STATUS } from '../logic/calculate.js';
-import { getState } from '../model.js';
-import { euro, shortDate } from '../ui/format.js';
+import { getState, getOverdueWeeks } from '../model.js';
+import { euro, shortDate, overdueBanner } from '../ui/format.js';
 
 // What each warning status says. Calm, not scary.
 const WARNINGS = {
   [STATUS.WARNING]: { icon: '💬', title: "Let's talk", text: 'Last week paid €0. Let\'s sit down and talk about it.' },
-  [STATUS.NO_WIFI]: { icon: '📵', title: 'No Wi-Fi after school until 6 pm', text: 'Two weeks paid €0. Two paid weeks in a row bring Wi-Fi back.' },
-  [STATUS.TAKE_BACK]: { icon: '💻', title: 'Dad keeps the computer for now', text: 'Four weeks paid €0. Two paid weeks in a row bring it back.' },
+  [STATUS.NO_WIFI]: { icon: '📵', title: 'No Wi-Fi after school until 6 pm', text: 'Two weeks paid €0. One paid week brings Wi-Fi back.' },
+  [STATUS.TAKE_BACK]: { icon: '💻', title: 'Dad keeps the computer for now', text: 'Four weeks paid €0. One paid week brings it back.' },
+  [STATUS.CAREFUL]: { icon: '🌱', title: 'Good week! Keep going', text: '' }, // text depends on what ended, see below
 };
+
+/** "Be careful" text: preventative, not punitive. */
+function carefulText(after) {
+  const back = after === STATUS.TAKE_BACK ? 'The computer is back. 🎉' : 'Wi-Fi is back. 🎉';
+  const what = after === STATUS.TAKE_BACK ? 'Dad keeps the computer' : 'no Wi-Fi after school';
+  return `${back}<br>One more paid week clears this note.<br>Be careful: a €0 week means ${what} again.`;
+}
 
 export function renderBalance({ data, settings }) {
   const state = getState(data);
@@ -31,10 +39,11 @@ export function renderBalance({ data, settings }) {
   }
 
   const w = WARNINGS[state.warningStatus];
+  const warnText = state.warningStatus === STATUS.CAREFUL ? carefulText(state.carefulAfter) : w?.text;
   const warning = w ? `
     <div class="card warn">
       <strong>${w.icon} ${w.title}</strong>
-      <p>${w.text}</p>
+      <p>${warnText}</p>
     </div>` : '';
 
   const streakDots = Array.from({ length: c.bigStreakWeeks }, (_, i) =>
@@ -42,6 +51,7 @@ export function renderBalance({ data, settings }) {
 
   return `
     <h1>My balance</h1>
+    ${overdueBanner(getOverdueWeeks(data))}
     <div class="card">
       <div class="big-number">${euro(state.balance)}</div>
       <div><strong>left to pay</strong></div>

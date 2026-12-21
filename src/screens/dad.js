@@ -8,7 +8,7 @@
 
 import { MEALS, calculateWeek, calculateReport, ownIdeaAmount } from '../logic/calculate.js';
 import { daysOfWeek, addDays } from '../logic/dates.js';
-import { peekWeek, streakBefore, lastConfirmedWeekStart, previousReport, todayDate } from '../model.js';
+import { peekWeek, streakBefore, lastConfirmedWeekStart, previousReport, todayDate, getOverdueWeeks } from '../model.js';
 import { euro, shortDate, dayLabel, escapeHtml, mealMark } from '../ui/format.js';
 
 // ── PIN + menu ─────────────────────────────────────────────────
@@ -24,10 +24,18 @@ export function renderPin({ ui }) {
     </div>`;
 }
 
-export function renderDadMenu({ settings }) {
+export function renderDadMenu({ data, settings }) {
   const defaultPin = String(settings.dadPin) === '1234';
+  const overdue = getOverdueWeeks(data);
+  const reminder = overdue.length ? `
+    <div class="card flag">🚩 <strong>${overdue.length} week${overdue.length > 1 ? 's' : ''} not confirmed:</strong>
+      ${overdue.map((m) => shortDate(m)).join(', ')}.<br>
+      <span class="muted">${overdue.length >= 2
+        ? 'Two or more weeks in a row unconfirmed will reset the streak.'
+        : 'Confirm it before the end of next week to keep the streak.'}</span></div>` : '';
   return `
     <h1>👨 Dad</h1>
+    ${reminder}
     ${defaultPin ? '<div class="card warn">⚠️ The PIN is still 1234. Change it in Settings.</div>' : ''}
     <a href="#sunday"><button class="big"><span class="icon">✅</span><span>Sunday check</span></button></a>
     <a href="#report"><button class="big"><span class="icon">📄</span><span>School report</span></button></a>

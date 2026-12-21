@@ -10,7 +10,7 @@ import { loadData, saveData } from './storage/local.js';
 import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
   checkPin, setRoomTidy, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
-  saveReport, deleteReport, saveSettings,
+  saveReport, deleteReport, saveSettings, getOverdueWeeks,
 } from './model.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { weekStartOf, addDays } from './logic/dates.js';
@@ -210,15 +210,12 @@ window.addEventListener('hashchange', () => {
 });
 
 /**
- * Which week the Sunday check opens on: last week if it was never
- * confirmed (e.g. checking on Monday morning), otherwise this week.
+ * Which week the Sunday check opens on: the oldest finished week that was
+ * never confirmed (e.g. checking on Monday morning), otherwise this week.
  */
 function defaultSundayWeek() {
-  const thisWeek = weekStartOf(todayDate(data));
-  const last = addDays(thisWeek, -7);
-  const lastWeek = data.weeks[last];
-  const startedBefore = addDays(last, 6) >= getSettings(data).startDate;
-  return startedBefore && lastWeek && !lastWeek.confirmed ? last : thisWeek;
+  const overdue = getOverdueWeeks(data);
+  return overdue.length ? overdue[0] : weekStartOf(todayDate(data));
 }
 
 // When the app is opened again (e.g. next morning), jump to the real today.
