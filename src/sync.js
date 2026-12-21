@@ -42,7 +42,12 @@ function useSheetCopy({ version, data }) {
   sheet.writeCache(version, sync.data);
 }
 
-/** First load when the app opens. */
+/**
+ * First load when the app opens. Returns at once with the copy saved on
+ * this device, so the screen shows straight away. The newest data is then
+ * fetched from the Sheet in the background (Google can take several
+ * seconds to answer), and the screen updates when it arrives.
+ */
 export async function startSync() {
   if (!isConnected()) {
     sync.data = normalise(await loadLocal());
@@ -52,7 +57,8 @@ export async function startSync() {
   const cache = sheet.readCache();
   sync.data = normalise(cache?.data);
   sync.version = cache?.version || 0;
-  await refresh();
+  sync.status = 'loading';
+  // Not awaited on purpose: see above. Call refresh() after the screen is ready.
 }
 
 /** Get the newest data from the Sheet (only when we have nothing waiting to send). */
@@ -60,13 +66,19 @@ export async function refresh() {
   if (!isConnected()) return;
   if (sync.pending.length) return flush();
   if (sync.busy) return;
+  sync.busy = true;
   try {
     useSheetCopy(await sheet.fetchSheet());
+    // Changes made while we were loading: redo them on the fresh data.
+    sync.pending.forEach((fn) => fn(sync.data));
     sync.status = 'saved';
   } catch {
     sync.status = 'offline';
   }
+  sync.busy = false;
   sync.onChange();
+  // A change made while we were loading? Send it now.
+  if (sync.pending.length) flush();
 }
 
 /** Apply a change now and save it (on the device, or to the Sheet). */

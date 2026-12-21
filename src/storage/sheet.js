@@ -36,9 +36,19 @@ export function writeCache(version, data) {
   localStorage.setItem(CACHE_KEY, JSON.stringify({ version, data }));
 }
 
+// Give up on Google after this long (it sometimes takes a while to wake up).
+const TIMEOUT_MS = 20000;
+
+/** fetch() that gives up after TIMEOUT_MS instead of waiting for ever. */
+function fetchWithTimeout(url, options) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 /** Load from the Sheet. Returns { version, data } (data is null for a new Sheet). Throws if offline. */
 export async function fetchSheet(url = getSheetUrl()) {
-  const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+  const res = await fetchWithTimeout(url, { method: 'GET', cache: 'no-store' });
   if (!res.ok) throw new Error('Sheet answered ' + res.status);
   return res.json();
 }
@@ -51,7 +61,7 @@ export async function fetchSheet(url = getSheetUrl()) {
  * web page without extra permission checks.)
  */
 export async function pushSheet(baseVersion, data, summary, url = getSheetUrl()) {
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ baseVersion, data, summary }),

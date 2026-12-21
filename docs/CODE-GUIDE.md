@@ -164,6 +164,13 @@ the tests if the family decides otherwise.
   Retries on tap, on the `online` event, and when the app is reopened
   (`refresh()` on `visibilitychange`). Unsent changes are lost if the app
   is closed fully before they are sent (rare; acceptable for this app).
+- **Start-up never waits for Google**: `startSync()` returns the device's
+  saved copy at once, `start()` draws the screen, then calls `refresh()` in
+  the background (label "Updating…"). Google can take 5–20 s to answer;
+  waiting for it used to leave Today/Week blank on a fresh open.
+  Changes made during that load are re-applied on the fresh data.
+  Every Sheet request gives up after 20 s (`fetchWithTimeout`).
+- `render()` does nothing until `start()` is done (`ready`).
 - On reopen with nothing pending, the newest data is fetched from the Sheet.
 - The last saved copy is cached in localStorage so the app opens instantly.
 - Connecting (`connect(url)`): if the Sheet already has data, the device

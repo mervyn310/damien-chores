@@ -58,7 +58,10 @@ function route() {
   return SCREENS[name] ? name : 'today';
 }
 
+let ready = false; // true once start() has set everything up
+
 function render() {
+  if (!ready) return; // too early (e.g. an answer from Google before start-up finished)
   const name = route();
   const settings = getSettings(data);
   ui.thisWeek = weekStartOf(todayDate(data));
@@ -107,6 +110,7 @@ function renderSyncStatus() {
   const el = document.getElementById('sync');
   const labels = {
     saving: '⏳ Saving…',
+    loading: '⏳ Updating…',
     saved: '✓ Saved',
     offline: '⚠️ Not saved yet · tap to retry',
   };
@@ -407,14 +411,16 @@ async function start() {
   applyTheme();
   faceIdAvailable().then((ok) => { ui.faceIdAvailable = ok; if (data) render(); });
   iconify(document.getElementById('nav'));
-  await startSync();
+  await startSync(); // quick: uses the copy saved on this device
   data = sync.data;
   ui.date = todayDate(data);
   ui.lastToday = ui.date;
   ui.weekStart = weekStartOf(ui.date);
   ui.sundayWeek = defaultSundayWeek();
   ui.report = newReportDraft(data);
+  ready = true;
   render();
+  refresh(); // then get the newest data from the Sheet in the background
 }
 
 // Internet is back: send anything waiting.
