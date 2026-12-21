@@ -153,17 +153,21 @@ the tests if the family decides otherwise.
 
 ## Saving and syncing (`src/sync.js`)
 
-- A change is a function `(d) => …` that edits the data. It is applied at
-  once (screen updates), queued in `sync.pending`, and sent by `flush()`.
+- A change is a **named action** from `ACTIONS` in `model.js` plus its
+  values: `change('setMeal', date, 'lunch', true)`. It is applied at once
+  (screen updates), queued in `sync.pending` **and stored on the phone**
+  (`damien-chores-pending-v1`), then sent by `flush()`. Unsent changes
+  survive closing the app and are replayed on the next start.
+  Every action must be safe to apply twice (e.g. `addOwnIdea` skips an id
+  it already has), because a replay can hit data that already has it.
+  Work out all values before calling `change` (never read `ui.…` inside).
+  New action: write it in `model.js` and add it to `ACTIONS`.
 - Each save sends `baseVersion`. If the other phone saved first, the Sheet
   answers `conflict` with its data; we take it and **re-run the pending
-  functions on top**, then save again. That's why changes must be written
-  as functions of `d` and must compute their values up front (e.g. a meal
-  toggle captures `!day[meal]` before calling `change`).
-- No internet: status `offline`, label "Not saved yet · tap to retry".
+  changes on top**, then save again.
+- No internet: status `offline`, label "Offline · saved on this phone · tap to retry".
   Retries on tap, on the `online` event, and when the app is reopened
-  (`refresh()` on `visibilitychange`). Unsent changes are lost if the app
-  is closed fully before they are sent (rare; acceptable for this app).
+  (`refresh()` on `visibilitychange`).
 - **Start-up never waits for Google**: `startSync()` returns the device's
   saved copy at once, `start()` draws the screen, then calls `refresh()` in
   the background (label "Updating…"). Google can take 5–20 s to answer;
@@ -206,6 +210,16 @@ Damien: iPhone SE 3rd gen (375 × 667 screen). Dad: iPhone 16. Also iPads.
 `styles.css` has a `max-height: 700px` block that tightens spacing so
 Today (3 meals + "€1 earned") fits the SE screen without scrolling. Check
 new screens at 375 × 667.
+
+## Offline
+
+- `sw.js` (service worker, registered in `start()`) keeps the app's files
+  on the phone: network-first with a 4 s limit, then the saved copy. So the
+  app opens without internet, and with internet always gets the newest
+  files (`cache: 'no-cache'`), which also avoids old/new file mix-ups.
+- **New file in the app? Add it to `FILES` in `sw.js`.**
+- Google Sheet requests are never served from that copy; offline data
+  handling is `sync.js` (above).
 
 ## If a screen breaks
 

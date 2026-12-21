@@ -32,6 +32,14 @@ https://mervyn310.github.io/damien-chores/
 On iPhone/iPad: open it in **Safari**, tap the Share button, then **Add to Home Screen**.
 Then connect it to the Google Sheet (Dad → ☁️ Google Sheet), see the setup guide.
 
+## Without internet
+
+The app works without Wi-Fi or mobile data. It opens from the copy saved on
+the phone, ticks and changes are kept on the phone (even if the app is
+closed), and they are sent to the Google Sheet automatically when the
+internet is back. The label at the top then says **✓ Saved**.
+(The very first time, open the app once with internet.)
+
 ## Dad's screens
 
 Tap **👨 Dad** and type the PIN. **The first PIN is 1234: change it in Settings.**
@@ -97,6 +105,7 @@ changes save at once and reach every device. (The starting list is in
 | `src/storage/local.js` | Saves data on the device (used before the Sheet is connected). |
 | `src/storage/sheet.js` | Talks to the Google Sheet's web app. |
 | `google/Code.gs` | The code that lives inside the Google Sheet (Extensions → Apps Script). |
+| `sw.js` | Keeps the app's files on the phone so it opens without internet. |
 | `manifest.webmanifest`, `icons/` | Name and icon for the home screen. |
 | `src/logic/calculate.js` | The money rules: daily €1, streaks, grades, warnings, balance. Only does sums. |
 | `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |

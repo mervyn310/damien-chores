@@ -3,8 +3,10 @@
 // 1. Loads the data (through src/sync.js: Google Sheet or this device).
 // 2. Picks the screen from the address (#today, #week, #balance, Dad's…).
 // 3. Draws it, and handles every tap on a button with data-action="…".
-// 4. A change is a function (d) => … given to change(); sync.js applies
-//    it, saves it, and asks us to draw the screen again.
+// 4. A change is a named action from model.js plus its values, e.g.
+//    change('setMeal', '2026-12-21', 'lunch', true). sync.js applies it,
+//    saves it (also while offline), and asks us to draw the screen again.
+//    Work out every value BEFORE calling change (never read ui.… inside).
 // ─────────────────────────────────────────────────────────────
 
 import { sync, startSync, change, flush, refresh, connect, disconnect, isConnected } from './sync.js';
@@ -112,7 +114,7 @@ function renderSyncStatus() {
     saving: '⏳ Saving…',
     loading: '⏳ Updating…',
     saved: '✓ Saved',
-    offline: '⚠️ Not saved yet · tap to retry',
+    offline: '⚠️ Offline · saved on this phone · tap to retry',
   };
   const text = isConnected() ? labels[sync.status] || '' : '';
   el.innerHTML = text;
@@ -126,11 +128,11 @@ const ACTIONS = {
     if (!canEditDay(data, ui.date)) return;
     const day = peekWeek(data, weekStartOf(ui.date)).days[ui.date] || {};
     const meal = btn.dataset.meal;
-    change((d) => setMeal(d, ui.date, meal, !day[meal]));
+    change('setMeal', ui.date, meal, !day[meal]);
   },
   'meal-away': (btn) => {
     if (!canEditDay(data, ui.date)) return;
-    change((d) => setMeal(d, ui.date, btn.dataset.meal, 'away'));
+    change('setMeal', ui.date, btn.dataset.meal, 'away');
   },
   'day-prev': () => { ui.date = addDays(ui.date, -1); ui.ideaOpen = false; ui.editIdeaId = null; render(); },
   'day-next': () => { ui.date = addDays(ui.date, 1); ui.ideaOpen = false; ui.editIdeaId = null; render(); },
@@ -154,21 +156,21 @@ const ACTIONS = {
     const id = ui.editIdeaId;
     if (!text || !id || !canEditDay(data, ui.date)) return;
     ui.editIdeaId = null;
-    change((d) => editOwnIdea(d, weekStartOf(ui.date), id, text));
+    change('editOwnIdea', weekStartOf(ui.date), id, text);
   },
   'idea-delete': () => {
     if (!ui.confirmDeleteIdea) { ui.confirmDeleteIdea = true; render(); return; }
     const id = ui.editIdeaId;
     if (!id || !canEditDay(data, ui.date)) return;
     ui.editIdeaId = null; ui.confirmDeleteIdea = false;
-    change((d) => removeIdea(d, weekStartOf(ui.date), id));
+    change('removeIdea', weekStartOf(ui.date), id);
   },
   'idea-save': () => {
     const text = (document.getElementById('idea-text')?.value || '').trim();
     if (!text) return;
     ui.ideaOpen = false;
     const id = newIdeaId();
-    change((d) => addOwnIdea(d, ui.date, text, id));
+    change('addOwnIdea', ui.date, text, id);
   },
 
   'week-prev': () => { ui.weekStart = addDays(ui.weekStart, -7); render(); },
@@ -207,16 +209,16 @@ const ACTIONS = {
 
   'sunday-prev': () => { ui.sundayWeek = addDays(ui.sundayWeek, -7); resetAgree(); render(); },
   'sunday-next': () => { ui.sundayWeek = addDays(ui.sundayWeek, 7); resetAgree(); render(); },
-  'check': (btn) => change((d) => setCheck(d, ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1')),
-  'idea-amount': (btn) => change((d) => setIdeaAmount(d, ui.sundayWeek, btn.dataset.id, Number(btn.dataset.amount))),
-  'idea-remove': (btn) => change((d) => removeIdea(d, ui.sundayWeek, btn.dataset.id)),
+  'check': (btn) => change('setCheck', ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1'),
+  'idea-amount': (btn) => change('setIdeaAmount', ui.sundayWeek, btn.dataset.id, Number(btn.dataset.amount)),
+  'idea-remove': (btn) => change('removeIdea', ui.sundayWeek, btn.dataset.id),
 
   // Dad's list of suggested own ideas (Settings)
   'example-add': () => {
     const text = (document.getElementById('new-example')?.value || '').trim();
     if (!text) return;
     const list = [...getSettings(data).ownIdeaExamples, text];
-    change((d) => setOwnIdeaExamples(d, list));
+    change('setOwnIdeaExamples', list);
   },
   'example-edit': (btn) => { ui.editExample = Number(btn.dataset.n); render(); document.getElementById('example-edit-text')?.focus(); },
   'example-edit-cancel': () => { ui.editExample = null; render(); },
@@ -226,7 +228,7 @@ const ACTIONS = {
     const n = Number(btn.dataset.n);
     const list = getSettings(data).ownIdeaExamples.map((ex, i) => (i === n ? text : ex));
     ui.editExample = null;
-    change((d) => setOwnIdeaExamples(d, list));
+    change('setOwnIdeaExamples', list);
   },
   'example-move': (btn) => {
     const n = Number(btn.dataset.n);
@@ -234,31 +236,31 @@ const ACTIONS = {
     const list = [...getSettings(data).ownIdeaExamples];
     if (to < 0 || to >= list.length) return;
     [list[n], list[to]] = [list[to], list[n]];
-    change((d) => setOwnIdeaExamples(d, list));
+    change('setOwnIdeaExamples', list);
   },
   'example-remove': (btn) => {
     const list = getSettings(data).ownIdeaExamples.filter((_, n) => n !== Number(btn.dataset.n));
-    change((d) => setOwnIdeaExamples(d, list));
+    change('setOwnIdeaExamples', list);
   },
   'agree-dad': () => { ui.agreeDad = !ui.agreeDad; render(); },
   'agree-damien': () => { ui.agreeDamien = !ui.agreeDamien; render(); },
   'week-confirm': () => {
     if (!ui.agreeDad || !ui.agreeDamien) return;
     resetAgree();
-    change((d) => confirmWeek(d, ui.sundayWeek, todayDate(data)));
+    change('confirmWeek', ui.sundayWeek, todayDate(data));
   },
-  'week-unlock': () => change((d) => unconfirmWeek(d, ui.sundayWeek)),
+  'week-unlock': () => change('unconfirmWeek', ui.sundayWeek),
 
   'report-add-row': () => { ui.report.rows.push({ subject: '', grade: '' }); render(); },
   'report-save': () => {
     const rows = ui.report.rows.filter((r) => r.subject.trim() && r.grade !== '');
     if (!rows.length || !/^\d{4}-\d{2}-\d{2}$/.test(ui.report.date)) return;
     const report = { date: ui.report.date, grades: Object.fromEntries(rows.map((r) => [r.subject.trim(), Number(r.grade)])) };
-    change((d) => saveReport(d, report));
+    change('saveReport', report);
     ui.report = newReportDraft(data); // empty form for the next report
     render();
   },
-  'report-delete': (btn) => change((d) => deleteReport(d, btn.dataset.date)),
+  'report-delete': (btn) => change('deleteReport', btn.dataset.date),
 
   'settings-save': () => {
     // Keep only what differs from src/settings.js, so later edits to that
@@ -279,7 +281,7 @@ const ACTIONS = {
     const pin = document.getElementById('new-pin').value.trim();
     if (pin) overrides.dadPin = pin;
     ui.settingsSaved = true;
-    change((d) => saveSettings(d, overrides));
+    change('saveSettings', overrides);
   },
   'sheet-connect': async () => {
     const url = (document.getElementById('sheet-url')?.value || '').trim();
@@ -324,7 +326,7 @@ const ACTIONS = {
     const keep = {};
     if (data.settings?.dadPin) keep.dadPin = data.settings.dadPin;
     if (data.settings?.ownIdeaExamples) keep.ownIdeaExamples = data.settings.ownIdeaExamples;
-    change((d) => saveSettings(d, keep));
+    change('saveSettings', keep);
   },
 };
 
@@ -408,6 +410,8 @@ window.addEventListener('error', (e) => {
 });
 
 async function start() {
+  // Keep a copy of the app's files on the phone so it opens offline (sw.js).
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   applyTheme();
   faceIdAvailable().then((ok) => { ui.faceIdAvailable = ok; if (data) render(); });
   iconify(document.getElementById('nav'));

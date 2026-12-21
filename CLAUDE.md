@@ -10,7 +10,9 @@
   It also tests `google/Code.gs` with a pretend Sheet (`tests/helpers/fake-google.js`).
 - If you change `google/Code.gs`, tell Dad to redeploy it (Deploy → Manage
   deployments → Edit → New version); the phones need nothing.
-- Data changes in `src/app.js` must be `change((d) => …)` (see sync in the code guide).
+- Data changes in `src/app.js` are `change('actionName', ...values)`; actions live in
+  `ACTIONS` in `src/model.js` and must be safe to apply twice (see sync in the code guide).
+- New app file? Add it to `FILES` in `sw.js` (offline copy).
 - No build step, no dependencies: the site is served as-is by GitHub Pages.
 - Damien is dyslexic: follow the design rules in the spec (big plain font,
   short words, icons, off-white background, calm positive tone).

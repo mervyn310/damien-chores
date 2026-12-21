@@ -64,6 +64,7 @@ export function newIdeaId() {
 
 export function addOwnIdea(data, date, text, id = newIdeaId()) {
   const week = getWeek(data, weekStartOf(date));
+  if (week.ownIdeas.some((i) => i.id === id)) return; // already added
   week.ownIdeas.push({ id, date, text: text.trim(), amount: null });
 }
 
@@ -207,3 +208,13 @@ export function getSheetSummary(data) {
     weeksRows,
   };
 }
+
+/**
+ * Every change the app can make, by name. sync.js applies changes by name
+ * (e.g. 'setMeal') so that unsent changes can be saved on the phone while
+ * offline and sent later. Each one is safe to apply twice.
+ */
+export const ACTIONS = {
+  setMeal, addOwnIdea, editOwnIdea, removeIdea, setIdeaAmount, setCheck,
+  confirmWeek, unconfirmWeek, saveReport, deleteReport, saveSettings, setOwnIdeaExamples,
+};

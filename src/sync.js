@@ -5,23 +5,25 @@
 // - Connected: every change is applied on screen at once, then sent to
 //   the Sheet. If the other phone saved first, we take the newest data
 //   from the Sheet and apply our change again on top (so nothing is lost).
-// - No internet: changes wait and are sent when the app is opened again,
-//   comes back online, or "Not saved – tap to retry" is tapped.
+// - No internet: changes are kept ON THE PHONE (even if the app is
+//   closed) and sent when the internet is back, the app is opened again,
+//   or "Not saved yet · tap to retry" is tapped.
 //
-// A change is a function that edits the data, e.g.
-//   change((d) => setMeal(d, '2026-12-21', 'lunch', true))
-// That's why every change in app.js is written as (d) => …
+// A change is a named action from model.js (ACTIONS) plus its values, e.g.
+//   change('setMeal', '2026-12-21', 'lunch', true)
+// Names and values can be stored as text, which is what lets unsent
+// changes survive the app being closed.
 // ─────────────────────────────────────────────────────────────
 
 import { loadData as loadLocal, saveData as saveLocal, emptyData } from './storage/local.js';
 import * as sheet from './storage/sheet.js';
-import { getSheetSummary } from './model.js';
+import { getSheetSummary, ACTIONS } from './model.js';
 import { cleanData } from './logic/clean.js';
 
 export const sync = {
   data: null,       // the family's data, as shown on screen
   version: 0,       // the Sheet's version this data is based on
-  pending: [],      // changes not yet saved in the Sheet
+  pending: [],      // changes not yet saved in the Sheet: [{ name, args }]
   busy: false,
   status: 'local',  // 'local' | 'saving' | 'saved' | 'offline'
   onChange: () => {},  // app.js sets this to redraw the screen
@@ -34,6 +36,29 @@ export function isConnected() {
 /** Check the data and make sure it has every part the app expects (src/logic/clean.js). */
 function normalise(data) {
   return { ...emptyData(), ...cleanData(data) };
+}
+
+const PENDING_KEY = 'damien-chores-pending-v1';
+
+/** Apply one change { name, args } to the data. */
+function applyChange(data, { name, args }) {
+  const action = ACTIONS[name];
+  if (action) action(data, ...args);
+}
+
+/** Keep the list of unsent changes on the phone, so closing the app loses nothing. */
+function savePending() {
+  if (sync.pending.length) localStorage.setItem(PENDING_KEY, JSON.stringify(sync.pending));
+  else localStorage.removeItem(PENDING_KEY);
+}
+
+function loadPending() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY));
+    return Array.isArray(list) ? list.filter((c) => c && ACTIONS[c.name] && Array.isArray(c.args)) : [];
+  } catch {
+    return [];
+  }
 }
 
 function useSheetCopy({ version, data }) {
@@ -57,7 +82,10 @@ export async function startSync() {
   const cache = sheet.readCache();
   sync.data = normalise(cache?.data);
   sync.version = cache?.version || 0;
-  sync.status = 'loading';
+  // Changes made earlier that never reached the Sheet (e.g. no internet):
+  sync.pending = loadPending();
+  sync.pending.forEach((c) => applyChange(sync.data, c));
+  sync.status = sync.pending.length ? 'offline' : 'loading';
   // Not awaited on purpose: see above. Call refresh() after the screen is ready.
 }
 
@@ -70,7 +98,7 @@ export async function refresh() {
   try {
     useSheetCopy(await sheet.fetchSheet());
     // Changes made while we were loading: redo them on the fresh data.
-    sync.pending.forEach((fn) => fn(sync.data));
+    sync.pending.forEach((c) => applyChange(sync.data, c));
     sync.status = 'saved';
   } catch {
     sync.status = 'offline';
@@ -82,14 +110,18 @@ export async function refresh() {
 }
 
 /** Apply a change now and save it (on the device, or to the Sheet). */
-export function change(fn) {
-  fn(sync.data);
+export function change(name, ...args) {
+  if (!ACTIONS[name]) throw new Error('Unknown change: ' + name);
+  // A copy of the values, so later edits elsewhere can't alter this change.
+  const c = { name, args: JSON.parse(JSON.stringify(args)) };
+  applyChange(sync.data, c);
   if (!isConnected()) {
     saveLocal(sync.data);
     sync.onChange();
     return;
   }
-  sync.pending.push(fn);
+  sync.pending.push(c);
+  savePending();
   sync.onChange();
   flush();
 }
@@ -107,12 +139,13 @@ export async function flush() {
       if (res.ok) {
         sync.version = res.version;
         sync.pending.splice(0, sending);
+        savePending();
         sheet.writeCache(sync.version, sync.data);
       } else if (res.conflict) {
         // Someone else saved first: start from their data, redo our changes.
         sync.data = normalise(res.data);
         sync.version = res.version;
-        sync.pending.forEach((fn) => fn(sync.data));
+        sync.pending.forEach((c) => applyChange(sync.data, c));
       } else {
         throw new Error('Unexpected answer from the Sheet');
       }
@@ -138,6 +171,7 @@ export async function connect(url) {
   if (typeof first.version !== 'number') throw new Error('Not the chore app script');
   sheet.setSheetUrl(url);
   sync.pending = [];
+  savePending();
   if (first.data) {
     useSheetCopy(first);
     sync.status = 'saved';
@@ -157,6 +191,7 @@ export async function connect(url) {
 export async function disconnect() {
   sheet.setSheetUrl('');
   sync.pending = [];
+  savePending();
   await saveLocal(sync.data);
   sync.status = 'local';
   sync.onChange();

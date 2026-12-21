@@ -52,8 +52,9 @@ sign-in on Damien's phone. Nobody can find it without the address.
 6. Tap **🔒 Lock Dad screens** before giving the phone back to Damien.
 
 A small label at the top shows **✓ Saved** after each change. If it says
-**⚠️ Not saved yet**, there was no internet: tap it to try again (it also
-retries when the app is opened again).
+**⚠️ Offline · saved on this phone**, there is no internet: the change is
+kept on the phone and sent automatically when the internet is back (or tap
+the label to try now).
 
 ## What's in the Sheet
 
