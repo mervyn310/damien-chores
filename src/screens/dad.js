@@ -15,8 +15,13 @@ import { euro, shortDate, dayLabel, escapeHtml, mealMark } from '../ui/format.js
 // ── PIN + menu ─────────────────────────────────────────────────
 
 export function renderPin({ ui }) {
+  const faceId = ui.faceIdOn ? `
+    <button class="primary" data-action="faceid-unlock">👨 Open with Face ID</button>
+    ${ui.faceIdMsg === 'failed' ? '<p style="color:var(--danger)"><strong>Face ID didn\'t work. Try again or use the PIN.</strong></p>' : ''}
+    <p class="muted">Or type the PIN:</p>` : '';
   return `
     <h1>🔒 Dad</h1>
+    ${faceId}
     <div class="card">
       <p>Type the PIN.</p>
       <input type="password" id="pin" inputmode="numeric" autocomplete="off" maxlength="8">
@@ -25,7 +30,7 @@ export function renderPin({ ui }) {
     </div>`;
 }
 
-export function renderDadMenu({ data, settings, connected }) {
+export function renderDadMenu({ data, settings, connected, ui }) {
   const defaultPin = String(settings.dadPin) === '1234';
   const overdue = getOverdueWeeks(data);
   const reminder = overdue.length ? `
@@ -43,6 +48,11 @@ export function renderDadMenu({ data, settings, connected }) {
     <a href="#settings"><button class="big"><span class="icon">⚙️</span><span>Settings</span></button></a>
     <a href="#connect"><button class="big ${connected ? '' : 'away'}"><span class="icon">☁️</span>
       <span>Google Sheet<br><span class="muted" style="font-weight:400;font-size:0.85rem">${connected ? 'Connected ✓' : 'Not connected: data is only on this device'}</span></span></button></a>
+    ${ui.faceIdAvailable ? (ui.faceIdOn
+    ? '<button class="secondary" data-action="faceid-off">Face ID is on for this device · Turn off</button>'
+    : '<button class="secondary" data-action="faceid-on">👨 Use Face ID / Touch ID on this device</button><p class="muted">Only on your own iPhone or iPad. Keep the PIN on Damien\'s phone.</p>') : ''}
+    ${ui.faceIdMsg === 'on' ? '<div class="card good">✅ Face ID is on. Next time, tap "Open with Face ID".</div>' : ''}
+    ${ui.faceIdMsg === 'setup-failed' ? '<div class="card flag">⚠️ Face ID could not be turned on. You can keep using the PIN.</div>' : ''}
     <button class="secondary" data-action="dad-lock">🔒 Lock Dad screens</button>`;
 }
 

@@ -11,6 +11,7 @@ import { sync, startSync, change, flush, refresh, connect, disconnect, isConnect
 import { looksLikeSheetUrl } from './storage/sheet.js';
 import { iconify } from './ui/icons.js';
 import { getTheme, setTheme, applyTheme } from './ui/theme.js';
+import { faceIdAvailable, faceIdOn, turnOnFaceId, turnOffFaceId, unlockWithFaceId } from './ui/faceid.js';
 import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
   checkPin, setCheck, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
@@ -47,6 +48,7 @@ const ui = {
   sundayWeek: null, agreeDad: false, agreeDamien: false,
   report: null, settingsSaved: false, confirmReset: false,
   connectMsg: '', confirmDisconnect: false,
+  faceIdAvailable: false, faceIdOn: faceIdOn(), faceIdMsg: '',
 };
 
 function route() {
@@ -129,6 +131,26 @@ const ACTIONS = {
     ui.pinError = !ui.dadUnlocked;
     render();
   },
+  'faceid-unlock': async () => {
+    try {
+      ui.dadUnlocked = await unlockWithFaceId();
+    } catch {
+      ui.dadUnlocked = false;
+    }
+    ui.faceIdMsg = ui.dadUnlocked ? '' : 'failed';
+    render();
+  },
+  'faceid-on': async () => {
+    try {
+      await turnOnFaceId();
+      ui.faceIdOn = true;
+      ui.faceIdMsg = 'on';
+    } catch {
+      ui.faceIdMsg = 'setup-failed';
+    }
+    render();
+  },
+  'faceid-off': () => { turnOffFaceId(); ui.faceIdOn = false; ui.faceIdMsg = ''; render(); },
   'dad-lock': () => { ui.dadUnlocked = false; location.hash = '#today'; },
 
   'sunday-prev': () => { ui.sundayWeek = addDays(ui.sundayWeek, -7); resetAgree(); render(); },
@@ -253,6 +275,7 @@ window.addEventListener('hashchange', () => {
   ui.confirmDisconnect = false;
   ui.connectMsg = '';
   ui.pinError = false;
+  ui.faceIdMsg = '';
   render();
 });
 
@@ -279,6 +302,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function start() {
   applyTheme();
+  faceIdAvailable().then((ok) => { ui.faceIdAvailable = ok; if (data) render(); });
   iconify(document.getElementById('nav'));
   await startSync();
   data = sync.data;

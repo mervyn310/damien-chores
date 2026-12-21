@@ -120,6 +120,14 @@ the tests if the family decides otherwise.
   `#settings` are listed in `DAD_SCREENS` in `app.js`; while `ui.dadUnlocked`
   is false they show the PIN box instead. Hiding the app relocks.
   The PIN is a family-level lock, not real security (it is stored with the data).
+- **Face ID / Touch ID** (`src/ui/faceid.js`, chosen by Dad 21 Dec 2026 for
+  his own devices only): a WebAuthn passkey (platform authenticator, user
+  verification required, fixed user handle `dad`). Turned on per device
+  (localStorage flag `damien-chores-faceid`), so it never appears on Damien's
+  phone unless set up there. Unlock = `credentials.get` without
+  allowCredentials, accepted if the user handle is `dad` (works with the
+  iCloud-synced passkey on iPads). No server, so no signature check: same
+  family-level trust as the PIN. Tested with Chrome's virtual authenticator.
 - **Sunday check** opens on last week if it was never confirmed, else this
   week. Confirm needs both "agrees" ticked and every own idea priced.
   Only the latest confirmed week can be unlocked.

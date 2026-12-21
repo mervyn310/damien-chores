@@ -37,6 +37,11 @@ Then connect it to the Google Sheet (Dad → ☁️ Google Sheet), see the setup
 Tap **👨 Dad** and type the PIN. **The first PIN is 1234: change it in Settings.**
 Leaving the app locks Dad's screens again.
 
+**Face ID / Touch ID** (on your own iPhone and iPads only): open the Dad
+screens with the PIN once, then tap **Use Face ID / Touch ID on this device**.
+From then on, tap **Open with Face ID**. The PIN always still works.
+Don't turn it on on Damien's phone (Face ID there recognises Damien).
+
 - **Sunday check**: tick the room and the laundry, pick €2–€5 for each own idea, both tap
   "agrees", then **Confirm week**. The week is locked and added to the balance.
   Made a mistake? The most recent confirmed week has an "Unlock" link.
