@@ -183,3 +183,17 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
 
 /* A list that is also a card keeps some inside space */
 .list.card { padding: 4px 16px; }
+
+/* Smaller phones (e.g. Damien's iPhone SE, 375 × 667): a bit tighter so
+   the three meals AND the "€1 earned" message fit without scrolling. */
+@media (max-height: 700px) {
+  main { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .header { margin-bottom: 8px; }
+  .arrow { width: 48px; height: 48px; }
+  h1 { font-size: 1.35rem; }
+  .big { min-height: 62px; margin: 6px 0; padding: 8px 16px; }
+  .big .icon { font-size: 1.5rem; }
+  .meal .link { padding: 2px 4px; }
+  .card { padding: 12px 14px; margin: 8px 0; }
+  #nav a span { font-size: 1.4rem; }
+}

@@ -151,6 +151,13 @@ the tests if the family decides otherwise.
 - On iPhone, the home-screen app has its own storage, separate from
   Safari, so the Sheet must be connected from inside the home-screen app.
 
+## Devices
+
+Damien: iPhone SE 3rd gen (375 × 667 screen). Dad: iPhone 16. Also iPads.
+`styles.css` has a `max-height: 700px` block that tightens spacing so
+Today (3 meals + "€1 earned") fits the SE screen without scrolling. Check
+new screens at 375 × 667.
+
 ## Testing screens by hand
 
 Run `python3 -m http.server 8080` in the project folder and open
