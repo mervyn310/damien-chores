@@ -29,6 +29,17 @@ test('a save based on an old version is refused with the newest data', () => {
   assert.deepEqual(res.data, { a: 1 });
 });
 
+test('Sunday reminder lists only the checks not ticked yet', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-27T12:00:00Z') }); // Sunday 1 pm Amsterdam
+  const gas = makeGas(CODE);
+  const ask = () => gas.ctx.doGet({ parameter: { reminder: 'sunday' } }).text;
+  assert.equal(ask(), 'Sunday check today: tidy your room and do and fold the laundry.');
+  post(gas, { baseVersion: 0, data: { weeks: { '2026-12-21': { checks: { room: true } } } } });
+  assert.equal(ask(), 'Sunday check today: do and fold the laundry.');
+  post(gas, { baseVersion: 1, data: { weeks: { '2026-12-21': { checks: { room: true, laundry: true } } } } });
+  assert.equal(ask(), '');
+});
+
 test('the readable History tab is written from the summary', () => {
   const gas = makeGas(CODE);
   post(gas, { baseVersion: 0, data: {}, summary: { historyHeader: ['Date', 'Paid'], historyRows: [['2026-12-27', 18]], weeksHeader: ['Week'], weeksRows: [] } });

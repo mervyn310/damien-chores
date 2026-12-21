@@ -23,6 +23,8 @@ The rules come from the contract we both signed. The full original spec is in
   Google Drive**. Both phones read and write the same Sheet.
   Setup (once): [docs/GOOGLE-SHEET-SETUP.md](docs/GOOGLE-SHEET-SETUP.md).
   The Sheet also has readable **History** and **Weeks** tabs.
+- Sunday reminder: a plain weekly iPhone reminder, or a smart one that only
+  pings if Room/Laundry aren't ticked: [docs/SUNDAY-REMINDER-SHORTCUT.md](docs/SUNDAY-REMINDER-SHORTCUT.md).
 - It costs nothing.
 
 ## Open the app
@@ -111,6 +113,7 @@ changes save at once and reach every device. (The starting list is in
 | `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |
 | `tests/` | Automatic checks that the sums are right (see below). |
 | `docs/GOOGLE-SHEET-SETUP.md` | Step-by-step Google Sheet setup and connecting each phone. |
+| `docs/SUNDAY-REMINDER-SHORTCUT.md` | Sunday reminder: simple Reminders app steps, and the smart Shortcuts version. |
 | `docs/SECURITY.md` | What the app can and can't do; how to keep it safe. |
 | `docs/CODE-GUIDE.md` | Detailed guide to the code, for anyone (or Claude) changing it. |
 | `docs/original-spec.md` | The original plan and rules. |

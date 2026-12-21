@@ -196,6 +196,15 @@ the tests if the family decides otherwise.
   New emoji need an entry in `EMOJI` + `PATHS`, else they show as emoji.
 - Headings stay in normal case (no ALL CAPS): easier for dyslexia.
 
+## Sunday reminder (`?reminder=sunday`)
+
+`google/Code.gs` answers `GET <web app URL>?reminder=sunday` with plain text:
+empty if this week (Amsterdam time) is confirmed or every Sunday check is ticked,
+otherwise e.g. "Sunday check today: tidy your room and do and fold the laundry."
+The words per check are in `REMINDER_WORDS` in Code.gs (add one there if you add a
+weekly check). An iPhone Shortcut automation calls it and shows a notification only
+when the text isn't empty. Setup: `docs/SUNDAY-REMINDER-SHORTCUT.md`.
+
 ## Security
 
 See `docs/SECURITY.md`. In code: all data from storage goes through

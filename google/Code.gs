@@ -32,9 +32,43 @@ const DATA_TAB = 'Data';
 const CHUNK = 40000; // a Sheet cell holds max 50,000 characters, so long data is split
 const MAX_SIZE = 1000000; // refuse saves bigger than ~1 MB (years of real data are far smaller)
 
-/** Phone app asks for the data. */
-function doGet() {
+/**
+ * Phone app asks for the data.
+ * With ?reminder=sunday it instead answers with a short reminder text for
+ * the iPhone Shortcut (docs/SUNDAY-REMINDER-SHORTCUT.md), or nothing if
+ * every Sunday check is already ticked.
+ */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.reminder === 'sunday') {
+    return ContentService.createTextOutput(sundayReminder_())
+      .setMimeType(ContentService.MimeType.TEXT);
+  }
   return json_(readData_());
+}
+
+// Words for each Sunday check in the reminder. Keep the ids the same as
+// weeklyChecks in src/settings.js.
+const REMINDER_WORDS = {
+  room: 'tidy your room',
+  laundry: 'do and fold the laundry',
+};
+
+/** "Sunday check today: tidy your room and …" or "" if nothing is missing. */
+function sundayReminder_() {
+  const tz = 'Europe/Amsterdam';
+  const now = new Date();
+  const dayOfWeek = Number(Utilities.formatDate(now, tz, 'u')); // 1 = Monday … 7 = Sunday
+  const monday = Utilities.formatDate(new Date(now.getTime() - (dayOfWeek - 1) * 86400000), tz, 'yyyy-MM-dd');
+  const data = readData_().data || {};
+  const week = (data.weeks || {})[monday] || {};
+  if (week.confirmed) return '';
+  const checks = week.checks || {};
+  const missing = Object.keys(REMINDER_WORDS).filter((id) => {
+    if (id in checks) return !checks[id];
+    return id === 'room' ? !week.roomTidy : true;
+  });
+  if (!missing.length) return '';
+  return 'Sunday check today: ' + missing.map((id) => REMINDER_WORDS[id]).join(' and ') + '.';
 }
 
 /** Phone app saves the data. Body: { baseVersion, data, summary } */

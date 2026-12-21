@@ -28,7 +28,17 @@ export function makeGas(codePath) {
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = makeSheet(n)) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) },
+    Utilities: {
+      // Only the two patterns Code.gs uses, in Amsterdam time.
+      formatDate(date, tz, pattern) {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(date);
+        const get = (t) => parts.find((p) => p.type === t).value;
+        if (pattern === 'u') return String(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(get('weekday')) + 1);
+        return `${get('year')}-${get('month')}-${get('day')}`;
+      },
+    },
+    Date,
+    ContentService: { MimeType: { JSON: 'json', TEXT: 'text' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) },
     JSON, Number, String,
   };
   vm.createContext(ctx);
