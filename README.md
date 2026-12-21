@@ -51,8 +51,8 @@ Don't turn it on on Damien's phone (Face ID there recognises Damien).
   (with ⬆️ level-up bonuses) shows as you type. Subjects from the last
   report are filled in for you. Maths starts at 4.5 (in `src/settings.js`,
   `startingGrades`).
-- **Settings**: change amounts and the PIN. Only what you change is saved;
-  "Back to the contract amounts" undoes all changes.
+- **Settings**: change amounts, the own-idea suggestions, and the PIN. Only what you change is saved;
+  "Back to the contract amounts" undoes amount changes (PIN and suggestions stay).
 
 ## Common changes you can make yourself
 
@@ -79,12 +79,10 @@ change `id`, `icon`, `label`, `question`, `payKey`), and add its amount under
 `chores` with the same name as `payKey`. Every check is needed for the
 full-week streak bonus.
 
-### Add an "own idea" example for Damien
-Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
-```js
-'Water the plants',
-```
-(keep the quotes and the comma).
+### Change the "own idea" suggestions
+In the app: **Dad → Settings → Own idea suggestions**. Add or remove lines;
+changes save at once and reach every device. (The starting list is in
+`src/settings.js`, `ownIdeaExamples`.)
 
 ## What each part does
 

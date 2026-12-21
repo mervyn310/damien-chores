@@ -110,7 +110,11 @@ the tests if the family decides otherwise.
 - **Today** (`#today`, default): one day at a time. ◀ ▶ move between days;
   past days are editable (by family choice) until their week is confirmed.
   A meal tap toggles done/not done; "Not home" sets `'away'`.
-  Own ideas are saved with the day's date and `amount: null`.
+  Own ideas are saved with an `id`, the day's date and `amount: null`.
+  Damien can change or remove them (✏️) until the week is confirmed; Dad's
+  amount is kept if the text changes. Ideas are found by `id` (not list
+  position), so re-applied changes after a sync conflict hit the right one.
+  The id is made before `change()` (`newIdeaId`) so a re-run keeps it.
 - **This week** (`#week`): tap a day row to open it on Today.
   Money is a live preview using `calculateWeek` + `streakBefore`.
 - **My balance** (`#balance`): uses `calculateState`; shows the celebration
@@ -139,6 +143,9 @@ the tests if the family decides otherwise.
   by itself, without redrawing the form (keeps the cursor in place).
   The first report is compared with `settings.startingGrades`. Subject names
   match ignoring capitals. Saving a report with the same date replaces it.
+- **Own idea suggestions**: `data.settings.ownIdeaExamples` (edited in
+  Settings, saved at once, synced). "Back to the contract amounts" keeps
+  them and the PIN.
 - **Settings**: `data.settings` stores only values that differ from
   `src/settings.js` (plus `dadPin`), so edits to the file still apply to
   anything Dad hasn't overridden. `getSettings()` merges the two.

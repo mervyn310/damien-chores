@@ -27,7 +27,9 @@ function cleanWeek(weekStart, w) {
   }
   const ownIdeas = (Array.isArray(w.ownIdeas) ? w.ownIdeas : []).slice(0, 100)
     .filter(isObj)
-    .map((i) => ({
+    .map((i, n) => ({
+      // Older ideas had no id: give them a fixed one from their date and place.
+      id: typeof i.id === 'string' && ID.test(i.id) ? i.id : `${isDate(i.date) ? i.date : weekStart}-${n}`,
       date: isDate(i.date) ? i.date : weekStart,
       text: text(i.text, 80),
       amount: num(i.amount) ?? null,
@@ -67,6 +69,9 @@ function cleanSettings(s) {
     }
   }
   if (s.dadPin !== undefined) out.dadPin = text(s.dadPin, 12);
+  if (Array.isArray(s.ownIdeaExamples)) {
+    out.ownIdeaExamples = s.ownIdeaExamples.slice(0, 30).map((e) => text(e, 80)).filter((e) => e.trim());
+  }
   return out;
 }
 

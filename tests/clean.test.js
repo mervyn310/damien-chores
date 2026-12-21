@@ -9,13 +9,13 @@ const normal = {
       weekStart: '2026-12-21',
       days: { '2026-12-21': { breakfast: true, lunch: 'away', dinner: false } },
       checks: { room: true, laundry: false },
-      ownIdeas: [{ date: '2026-12-22', text: 'Vacuumed', amount: 3 }, { date: '2026-12-23', text: 'Trash', amount: null }],
+      ownIdeas: [{ id: 'a1', date: '2026-12-22', text: 'Vacuumed', amount: 3 }, { id: 'b2', date: '2026-12-23', text: 'Trash', amount: null }],
       confirmed: true,
       confirmedAt: '2026-12-27',
     },
   },
   reports: [{ date: '2027-02-01', grades: { maths: 5, English: 6 } }],
-  settings: { chores: { roomTidy: 4 }, grades: { levelUpBonus: 30 }, dadPin: '2468' },
+  settings: { chores: { roomTidy: 4 }, grades: { levelUpBonus: 30 }, dadPin: '2468', ownIdeaExamples: ['Water the plants'] },
 };
 
 test('normal data passes through unchanged', () => {
@@ -50,6 +50,11 @@ test('code hidden in data is removed or made harmless', () => {
   assert.equal(c.settings.weeklyChecks, undefined);   // not changeable from data
   assert.deepEqual(c.settings.chores, {});
   assert.equal(c.settings.dadPin, '1234');
+});
+
+test('older own ideas without an id get a fixed one', () => {
+  const c = cleanData({ weeks: { '2026-12-21': { ownIdeas: [{ date: '2026-12-22', text: 'x' }] } } });
+  assert.equal(c.weeks['2026-12-21'].ownIdeas[0].id, '2026-12-22-0');
 });
 
 test('empty or broken data becomes empty data', () => {

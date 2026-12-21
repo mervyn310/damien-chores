@@ -16,6 +16,7 @@ import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
   checkPin, setCheck, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
   saveReport, deleteReport, saveSettings, getOverdueWeeks,
+  newIdeaId, editOwnIdea, setOwnIdeaExamples,
 } from './model.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { weekStartOf, addDays } from './logic/dates.js';
@@ -107,8 +108,8 @@ const ACTIONS = {
     if (!canEditDay(data, ui.date)) return;
     change((d) => setMeal(d, ui.date, btn.dataset.meal, 'away'));
   },
-  'day-prev': () => { ui.date = addDays(ui.date, -1); ui.ideaOpen = false; render(); },
-  'day-next': () => { ui.date = addDays(ui.date, 1); ui.ideaOpen = false; render(); },
+  'day-prev': () => { ui.date = addDays(ui.date, -1); ui.ideaOpen = false; ui.editIdeaId = null; render(); },
+  'day-next': () => { ui.date = addDays(ui.date, 1); ui.ideaOpen = false; ui.editIdeaId = null; render(); },
   'day-today': () => { ui.date = todayDate(data); render(); },
 
   'idea-open': () => { ui.ideaOpen = true; ui.ideaText = ''; render(); document.getElementById('idea-text')?.focus(); },
@@ -117,11 +118,33 @@ const ACTIONS = {
     ui.ideaText = getSettings(data).ownIdeaExamples[Number(btn.dataset.n)];
     render();
   },
+  // Damien changes or removes an own idea (until the week is confirmed)
+  'idea-edit': (btn) => {
+    ui.editIdeaId = btn.dataset.id; ui.editIdeaText = null; ui.confirmDeleteIdea = false; ui.ideaOpen = false;
+    render();
+    document.getElementById('idea-edit-text')?.focus();
+  },
+  'idea-edit-cancel': () => { ui.editIdeaId = null; render(); },
+  'idea-edit-save': () => {
+    const text = (document.getElementById('idea-edit-text')?.value || '').trim();
+    const id = ui.editIdeaId;
+    if (!text || !id || !canEditDay(data, ui.date)) return;
+    ui.editIdeaId = null;
+    change((d) => editOwnIdea(d, weekStartOf(ui.date), id, text));
+  },
+  'idea-delete': () => {
+    if (!ui.confirmDeleteIdea) { ui.confirmDeleteIdea = true; render(); return; }
+    const id = ui.editIdeaId;
+    if (!id || !canEditDay(data, ui.date)) return;
+    ui.editIdeaId = null; ui.confirmDeleteIdea = false;
+    change((d) => removeIdea(d, weekStartOf(ui.date), id));
+  },
   'idea-save': () => {
     const text = (document.getElementById('idea-text')?.value || '').trim();
     if (!text) return;
     ui.ideaOpen = false;
-    change((d) => addOwnIdea(d, ui.date, text));
+    const id = newIdeaId();
+    change((d) => addOwnIdea(d, ui.date, text, id));
   },
 
   'week-prev': () => { ui.weekStart = addDays(ui.weekStart, -7); render(); },
@@ -161,8 +184,20 @@ const ACTIONS = {
   'sunday-prev': () => { ui.sundayWeek = addDays(ui.sundayWeek, -7); resetAgree(); render(); },
   'sunday-next': () => { ui.sundayWeek = addDays(ui.sundayWeek, 7); resetAgree(); render(); },
   'check': (btn) => change((d) => setCheck(d, ui.sundayWeek, btn.dataset.id, btn.dataset.done === '1')),
-  'idea-amount': (btn) => change((d) => setIdeaAmount(d, ui.sundayWeek, Number(btn.dataset.i), Number(btn.dataset.amount))),
-  'idea-remove': (btn) => change((d) => removeIdea(d, ui.sundayWeek, Number(btn.dataset.i))),
+  'idea-amount': (btn) => change((d) => setIdeaAmount(d, ui.sundayWeek, btn.dataset.id, Number(btn.dataset.amount))),
+  'idea-remove': (btn) => change((d) => removeIdea(d, ui.sundayWeek, btn.dataset.id)),
+
+  // Dad's list of suggested own ideas (Settings)
+  'example-add': () => {
+    const text = (document.getElementById('new-example')?.value || '').trim();
+    if (!text) return;
+    const list = [...getSettings(data).ownIdeaExamples, text];
+    change((d) => setOwnIdeaExamples(d, list));
+  },
+  'example-remove': (btn) => {
+    const list = getSettings(data).ownIdeaExamples.filter((_, n) => n !== Number(btn.dataset.n));
+    change((d) => setOwnIdeaExamples(d, list));
+  },
   'agree-dad': () => { ui.agreeDad = !ui.agreeDad; render(); },
   'agree-damien': () => { ui.agreeDamien = !ui.agreeDamien; render(); },
   'week-confirm': () => {
@@ -243,8 +278,11 @@ const ACTIONS = {
   'settings-reset': () => {
     if (!ui.confirmReset) { ui.confirmReset = true; render(); return; }
     ui.confirmReset = false;
-    const pin = data.settings?.dadPin;
-    change((d) => saveSettings(d, pin ? { dadPin: pin } : {}));
+    // Amounts go back to src/settings.js; the PIN and the idea suggestions stay.
+    const keep = {};
+    if (data.settings?.dadPin) keep.dadPin = data.settings.dadPin;
+    if (data.settings?.ownIdeaExamples) keep.ownIdeaExamples = data.settings.ownIdeaExamples;
+    change((d) => saveSettings(d, keep));
   },
 };
 
@@ -268,6 +306,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'idea-text') ui.ideaText = t.value;
+  if (t.id === 'idea-edit-text') ui.editIdeaText = t.value;
   // School report form: remember what Dad types.
   if (t.id === 'report-date') ui.report.date = t.value.trim();
   if (t.dataset.reportSubject !== undefined) ui.report.rows[Number(t.dataset.reportSubject)].subject = t.value;

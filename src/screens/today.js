@@ -44,8 +44,20 @@ export function renderToday({ data, settings, ui }) {
   const ideaList = ideasToday.length ? `
     <h2>💡 Own ideas</h2>
     <ul class="list card">
-      ${ideasToday.map((i) => `<li>💡 ${escapeHtml(i.text)}
-        <span class="amount">${i.amount ? euro(i.amount) : '<span class="muted">Dad decides</span>'}</span></li>`).join('')}
+      ${ideasToday.map((i) => (ui.editIdeaId === i.id ? `
+        <li style="display:block">
+          <input type="text" id="idea-edit-text" maxlength="80" value="${escapeHtml(ui.editIdeaText ?? i.text)}">
+          <button class="primary" data-action="idea-edit-save">💾 Save</button>
+          <div style="display:flex;gap:8px">
+            <button class="secondary" data-action="idea-delete" ${ui.confirmDeleteIdea ? 'style="border-color:var(--danger);color:var(--danger)"' : ''}>
+              🗑️ ${ui.confirmDeleteIdea ? 'Tap again to remove' : 'Remove'}</button>
+            <button class="secondary" data-action="idea-edit-cancel">Cancel</button>
+          </div>
+        </li>` : `
+        <li>💡 ${escapeHtml(i.text)}
+          <span class="amount">${i.amount ? euro(i.amount) : '<span class="muted">Dad decides</span>'}</span>
+          ${editable ? `<button class="chip" data-action="idea-edit" data-id="${i.id}" aria-label="Change">✏️</button>` : ''}
+        </li>`)).join('')}
     </ul>` : '';
 
   const ideaForm = ui.ideaOpen ? `

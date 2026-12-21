@@ -57,9 +57,20 @@ export function setMeal(data, date, meal, value) {
 }
 
 /** Add an own-idea job. Dad sets the amount on Sunday. */
-export function addOwnIdea(data, date, text) {
+/** A new short id for an own idea (made before the change, so a re-applied change keeps it). */
+export function newIdeaId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+export function addOwnIdea(data, date, text, id = newIdeaId()) {
   const week = getWeek(data, weekStartOf(date));
-  week.ownIdeas.push({ date, text: text.trim(), amount: null });
+  week.ownIdeas.push({ id, date, text: text.trim(), amount: null });
+}
+
+/** Damien fixes the text of an own idea (only before the week is confirmed). */
+export function editOwnIdea(data, weekStart, id, text) {
+  const idea = getWeek(data, weekStart).ownIdeas.find((i) => i.id === id);
+  if (idea) idea.text = text.trim();
 }
 
 /** Balance, streak, warnings and history: everything for the balance screen. */
@@ -97,13 +108,21 @@ export function setCheck(data, weekStart, id, done) {
   if (id === 'room') delete week.roomTidy; // old field, no longer used
 }
 
-/** Dad sets the € for one own-idea job (by its position in the week's list). */
-export function setIdeaAmount(data, weekStart, index, amount) {
-  getWeek(data, weekStart).ownIdeas[index].amount = amount;
+/** Dad sets the € for one own-idea job. */
+export function setIdeaAmount(data, weekStart, id, amount) {
+  const idea = getWeek(data, weekStart).ownIdeas.find((i) => i.id === id);
+  if (idea) idea.amount = amount;
 }
 
-export function removeIdea(data, weekStart, index) {
-  getWeek(data, weekStart).ownIdeas.splice(index, 1);
+/** Remove an own idea (Damien before the week is confirmed, or Dad on Sunday). */
+export function removeIdea(data, weekStart, id) {
+  const week = getWeek(data, weekStart);
+  week.ownIdeas = week.ownIdeas.filter((i) => i.id !== id);
+}
+
+/** Dad's list of suggested own ideas, shown to Damien. Saved in the Sheet. */
+export function setOwnIdeaExamples(data, list) {
+  data.settings = { ...(data.settings || {}), ownIdeaExamples: list };
 }
 
 /** Lock the week: it now counts towards the balance and can't be changed. */

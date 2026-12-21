@@ -91,9 +91,9 @@ export function renderSunday({ data, settings, ui }) {
       <strong>💡 ${escapeHtml(idea.text)}</strong>
       <div class="muted">${idea.date ? dayLabel(idea.date) : ''}</div>
       <div class="chips">
-        ${amounts.map((a) => `<button class="chip" data-action="idea-amount" data-i="${i}" data-amount="${a}" ${locked ? 'disabled' : ''}
+        ${amounts.map((a) => `<button class="chip" data-action="idea-amount" data-id="${idea.id}" data-amount="${a}" ${locked ? 'disabled' : ''}
           style="${ownIdeaAmount(idea.amount, settings) === a && idea.amount ? 'background:var(--done-bg);border-color:var(--done);font-weight:700' : ''}">${euro(a)}</button>`).join('')}
-        ${locked ? '' : `<button class="chip" data-action="idea-remove" data-i="${i}">🗑️ Remove</button>`}
+        ${locked ? '' : `<button class="chip" data-action="idea-remove" data-id="${idea.id}">🗑️ Remove</button>`}
       </div>
     </div>`).join('') : '<div class="card muted">No own ideas this week.</div>';
 
@@ -246,6 +246,18 @@ export function renderSettings({ settings, ui }) {
         <label style="display:block;margin-top:8px"><strong>Grade ${r.minGrade} or higher (€)</strong></label>
         <input type="number" data-grade-pay="${r.minGrade}" value="${r.pay}" min="0" inputmode="numeric">`).join('')}
       <p class="muted">Lower grades pay €0.</p>
+    </div>
+
+    <h2>💡 Own idea suggestions</h2>
+    <p class="muted">Shown to Damien when he adds an own idea. Changes save at once.</p>
+    <ul class="list card">
+      ${settings.ownIdeaExamples.map((ex, n) => `<li>${escapeHtml(ex)}
+        <button class="chip amount" data-action="example-remove" data-n="${n}" aria-label="Remove">🗑️</button></li>`).join('')
+        || '<li class="muted">No suggestions</li>'}
+    </ul>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="new-example" maxlength="80" placeholder="New suggestion" style="flex:1">
+      <button class="chip" data-action="example-add" style="min-width:96px">➕ Add</button>
     </div>
 
     <h2>🔑 PIN</h2>
