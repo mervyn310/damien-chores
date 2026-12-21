@@ -1,0 +1,10 @@
+{
+  "name": "damien-chores",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Damien's chore and computer-loan tracker",
+  "scripts": {
+    "test": "node --test"
+  }
+}

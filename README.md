@@ -1,2 +1,69 @@
-# damien-chores
-Daily tracker to repay loan with chores and grades
+# Damien's chore app
+
+A small phone app where Damien ticks off his chores and watches his computer
+loan go down. Dad checks and confirms each week on Sunday.
+
+The rules come from the contract we both signed. The full original spec is in
+[docs/original-spec.md](docs/original-spec.md).
+
+## Status
+
+| Step | What | Status |
+| --- | --- | --- |
+| 1 | Money rules + tests + docs | ✅ done |
+| 2 | Damien's screens (Today, This week, My balance) | ⏳ next |
+| 3 | Dad's screens (Sunday check, Report, Settings) | ⏳ |
+| 4 | Shared data in a Google Sheet + install on iPhone/iPad | ⏳ |
+
+## How it works (in one minute)
+
+- The app is a website hosted for free on **GitHub Pages**. You add it to the
+  home screen on each iPhone/iPad, and it opens like a normal app.
+- All the data (ticks, weeks, grades) is saved in a **Google Sheet in Dad's
+  Google Drive**. Both phones read and write the same Sheet. (Coming in step 4.)
+- It costs nothing.
+
+## Common changes you can make yourself
+
+### Change an amount (e.g. room tidy €3 → €4)
+1. Open `src/settings.js` on GitHub.
+2. Click the pencil ✏️ icon (top right of the file).
+3. Change the number. Each line has a comment saying what it is.
+4. Click **Commit changes**. The app updates within a minute or two.
+
+All amounts are in that one file. The rest of the code never has its own
+euro amounts.
+
+### Add an "own idea" example for Damien
+Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
+```js
+'Water the plants',
+```
+(keep the quotes and the comma).
+
+## What each part does
+
+| Folder / file | What it is |
+| --- | --- |
+| `src/settings.js` | **All amounts and rule numbers.** The one place to edit rates. |
+| `src/logic/calculate.js` | The money rules: daily €1, streaks, grades, warnings, balance. Only does sums. |
+| `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |
+| `tests/` | Automatic checks that the sums are right (see below). |
+| `docs/CODE-GUIDE.md` | Detailed guide to the code, for anyone (or Claude) changing it. |
+| `docs/original-spec.md` | The original plan and rules. |
+
+## Checking the sums (optional, for the curious)
+
+If you have [Node.js](https://nodejs.org) installed, run this in the project folder:
+
+```
+npm test
+```
+
+It checks every rule, including all the examples from the contract
+(for example "full week + tidy room = €15").
+
+## Asking Claude to change something later
+
+Open Claude Code on this repository and describe what you want. Claude reads
+`CLAUDE.md` and `docs/CODE-GUIDE.md` first, so it knows how everything fits together.

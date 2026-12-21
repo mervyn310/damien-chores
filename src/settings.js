@@ -1,0 +1,58 @@
+// ─────────────────────────────────────────────────────────────
+// SETTINGS: every amount and rule number lives here, and only here.
+//
+// To change a rate (for example once per term, by agreement),
+// change the number below and save. Nothing else needs editing.
+// The calculation code reads these values; it never has its own numbers.
+//
+// Later, Dad's Settings screen can override these values. These are the
+// defaults the app starts with.
+// ─────────────────────────────────────────────────────────────
+
+export const DEFAULT_SETTINGS = {
+  // The loan
+  startBalance: 1600,        // € still to pay after the €400 deposit
+  startDate: '2026-12-20',   // the day the loan started (YYYY-MM-DD)
+  timeZone: 'Europe/Amsterdam',
+
+  // Chores
+  chores: {
+    allMealsPerDay: 1,       // € for a day with breakfast, lunch AND dinner ticked
+    roomTidy: 3,             // € when Dad confirms the room is tidy on Sunday
+    weekStreakBonus: 5,      // € extra for a full week (7 days all meals + tidy room)
+    bigStreakBonus: 15,      // € extra when the streak counter reaches bigStreakWeeks
+    bigStreakWeeks: 4,       // full weeks in a row needed for the big bonus
+    ownIdeaMin: 2,           // lowest € Dad can give for an "own idea" job
+    ownIdeaMax: 5,           // highest € Dad can give for an "own idea" job
+  },
+
+  // Grades from the official school report (scale 1–8).
+  // Read from the top down: the first line whose "minGrade" is reached pays.
+  grades: {
+    payTable: [
+      { minGrade: 7, pay: 100 },
+      { minGrade: 6, pay: 50 },
+      { minGrade: 5, pay: 15 },
+      // anything lower pays €0
+    ],
+    levelUpBonus: 25,        // € extra per subject that went up since the last report
+  },
+
+  // Weeks in a row with €0 paid → what happens
+  zeroWeeks: {
+    warningAt: 1,            // "Let's talk"
+    noWifiAt: 2,             // no Wi-Fi after school until 6 pm
+    takeBackAt: 4,           // Dad takes the computer back
+    paidWeeksToRecover: 2,   // paid weeks in a row to get back to normal
+  },
+
+  // Ideas shown to Damien on the "Own idea" screen
+  ownIdeaExamples: [
+    'Put things away in their proper place',
+    'Clean the toilet when it is dirty',
+    'Vacuum the floor when it is dirty',
+    'Take out the trash when it is full',
+    'Take out the plastic recycling when it is full',
+    'Put the dishes away before Dad wakes up',
+  ],
+};
