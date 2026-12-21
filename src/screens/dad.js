@@ -251,8 +251,21 @@ export function renderSettings({ settings, ui }) {
     <h2>💡 Own idea suggestions</h2>
     <p class="muted">Shown to Damien when he adds an own idea. Changes save at once.</p>
     <ul class="list card">
-      ${settings.ownIdeaExamples.map((ex, n) => `<li>${escapeHtml(ex)}
-        <button class="chip amount" data-action="example-remove" data-n="${n}" aria-label="Remove">🗑️</button></li>`).join('')
+      ${settings.ownIdeaExamples.map((ex, n, all) => (ui.editExample === n ? `
+        <li style="display:block">
+          <input type="text" id="example-edit-text" maxlength="80" value="${escapeHtml(ex)}">
+          <div style="display:flex;gap:8px">
+            <button class="primary" data-action="example-edit-save" data-n="${n}">💾 Save</button>
+            <button class="secondary" data-action="example-edit-cancel" style="margin-top:10px">Cancel</button>
+          </div>
+        </li>` : `
+        <li class="wrap"><span style="flex-basis:100%">${escapeHtml(ex)}</span>
+          <span class="row-tools">
+            <button class="chip" data-action="example-move" data-n="${n}" data-dir="-1" aria-label="Move up" ${n === 0 ? 'disabled' : ''}>⬆️</button>
+            <button class="chip" data-action="example-move" data-n="${n}" data-dir="1" aria-label="Move down" ${n === all.length - 1 ? 'disabled' : ''}>⬇️</button>
+            <button class="chip" data-action="example-edit" data-n="${n}" aria-label="Change">✏️</button>
+            <button class="chip" data-action="example-remove" data-n="${n}" aria-label="Remove">🗑️</button>
+          </span></li>`)).join('')
         || '<li class="muted">No suggestions</li>'}
     </ul>
     <div style="display:flex;gap:8px">

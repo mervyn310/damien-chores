@@ -38,8 +38,17 @@ export function daysOfWeek(weekStart) {
 
 /** Today's date in the family's time zone, as 'YYYY-MM-DD'. */
 export function today(timeZone = 'Europe/Amsterdam', now = new Date()) {
-  // 'en-CA' formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
+  // Build the date from its parts: the way a whole date is written
+  // (21/12/2026, 12/21/2026, 2026-12-21…) differs between phones and browsers.
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(now);
+  } catch {
+    // Unknown time zone name: use the phone's own time zone.
+    parts = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  }
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }

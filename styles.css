@@ -261,4 +261,9 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
 .theme-switch .chip { flex: 1; text-align: center; }
 .chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .chip { color: var(--text); }
+/* Small buttons at the end of a list row (move, edit, remove) */
+.row-tools { display: flex; gap: 6px; margin-left: auto; }
+.list li.wrap { flex-wrap: wrap; gap: 6px; }   /* text on top, buttons underneath */
+.row-tools .chip { padding: 8px 10px; min-width: 40px; min-height: 40px; }
+.chip:disabled { opacity: 0.3; }
 .day-row.full .ticks, .day-row.full .money { color: var(--done); }

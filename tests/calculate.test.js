@@ -192,6 +192,19 @@ test('first report in the full picture is compared with the starting grades (mat
   assert.equal(state.history[0].earned, 90);
 });
 
+test('today() always gives YYYY-MM-DD, whatever way the browser writes dates', () => {
+  const proto = Intl.DateTimeFormat.prototype;
+  const original = Object.getOwnPropertyDescriptor(proto, 'format');
+  // Pretend the browser writes whole dates as 12/21/2026
+  Object.defineProperty(proto, 'format', { configurable: true, get: () => () => '12/21/2026' });
+  try {
+    assert.equal(today('Europe/Amsterdam', new Date('2026-12-21T12:00:00Z')), '2026-12-21');
+  } finally {
+    Object.defineProperty(proto, 'format', original);
+  }
+  assert.equal(today('Not/AZone', new Date('2026-12-21T12:00:00Z')).length, 10);
+});
+
 test('dates: weeks start on Monday; today uses Amsterdam time', () => {
   assert.equal(weekStartOf('2026-12-27'), MON); // Sunday → Monday before
   assert.equal(weekStartOf(MON), MON);

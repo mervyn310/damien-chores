@@ -80,7 +80,7 @@ change `id`, `icon`, `label`, `question`, `payKey`), and add its amount under
 full-week streak bonus.
 
 ### Change the "own idea" suggestions
-In the app: **Dad → Settings → Own idea suggestions**. Add or remove lines;
+In the app: **Dad → Settings → Own idea suggestions**. Add, change (✏️), move (↑ ↓) or remove lines;
 changes save at once and reach every device. (The starting list is in
 `src/settings.js`, `ownIdeaExamples`.)
 

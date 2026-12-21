@@ -50,6 +50,7 @@ const ui = {
   report: null, settingsSaved: false, confirmReset: false,
   connectMsg: '', confirmDisconnect: false,
   faceIdAvailable: false, faceIdOn: faceIdOn(), faceIdMsg: '', pinNote: '',
+  editExample: null,
 };
 
 function route() {
@@ -67,13 +68,32 @@ function render() {
   const openWithoutPin = name === 'connect' && !isConnected();
   const screen = DAD_SCREENS.includes(name) && !ui.dadUnlocked && !openWithoutPin ? renderPin : SCREENS[name];
   const app = document.getElementById('app');
-  app.innerHTML = screen({ data, settings, ui, connected: isConnected(), theme: getTheme() });
+  try {
+    app.innerHTML = screen({ data, settings, ui, connected: isConnected(), theme: getTheme() });
+  } catch (err) {
+    // Never leave a blank or stuck screen: show what went wrong, so it can be fixed.
+    console.error(err);
+    app.innerHTML = errorCard(err);
+  }
   iconify(app);
   renderSyncStatus();
   const tab = DAD_SCREENS.includes(name) ? 'dad' : name;
   document.querySelectorAll('#nav a').forEach((a) => {
     a.classList.toggle('active', a.dataset.route === tab);
   });
+}
+
+/** Shown instead of a screen if something breaks. Screenshot it for Claude/Dad. */
+function errorCard(err) {
+  const msg = String(err && (err.stack || err.message || err)).slice(0, 400)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `
+    <h1>⚠️ Oops</h1>
+    <div class="card flag">
+      <p><strong>This screen had a problem.</strong> Other screens still work.</p>
+      <p class="muted" style="font-size:0.7rem;word-break:break-all">${msg}</p>
+    </div>
+    <button class="primary" onclick="location.reload()">Reload the app</button>`;
 }
 
 // sync.js calls this whenever the data or the saving status changes.
@@ -192,6 +212,24 @@ const ACTIONS = {
     const text = (document.getElementById('new-example')?.value || '').trim();
     if (!text) return;
     const list = [...getSettings(data).ownIdeaExamples, text];
+    change((d) => setOwnIdeaExamples(d, list));
+  },
+  'example-edit': (btn) => { ui.editExample = Number(btn.dataset.n); render(); document.getElementById('example-edit-text')?.focus(); },
+  'example-edit-cancel': () => { ui.editExample = null; render(); },
+  'example-edit-save': (btn) => {
+    const text = (document.getElementById('example-edit-text')?.value || '').trim();
+    if (!text) return;
+    const n = Number(btn.dataset.n);
+    const list = getSettings(data).ownIdeaExamples.map((ex, i) => (i === n ? text : ex));
+    ui.editExample = null;
+    change((d) => setOwnIdeaExamples(d, list));
+  },
+  'example-move': (btn) => {
+    const n = Number(btn.dataset.n);
+    const to = n + Number(btn.dataset.dir);
+    const list = [...getSettings(data).ownIdeaExamples];
+    if (to < 0 || to >= list.length) return;
+    [list[n], list[to]] = [list[to], list[n]];
     change((d) => setOwnIdeaExamples(d, list));
   },
   'example-remove': (btn) => {
@@ -358,6 +396,11 @@ document.addEventListener('visibilitychange', () => {
     render();
     refresh(); // get the other phone's changes (or send ours if any are waiting)
   }
+});
+
+window.addEventListener('error', (e) => {
+  const app = document.getElementById('app');
+  if (app && !app.innerHTML.trim()) app.innerHTML = errorCard(e.error || e.message);
 });
 
 async function start() {

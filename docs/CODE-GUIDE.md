@@ -143,8 +143,9 @@ the tests if the family decides otherwise.
   by itself, without redrawing the form (keeps the cursor in place).
   The first report is compared with `settings.startingGrades`. Subject names
   match ignoring capitals. Saving a report with the same date replaces it.
-- **Own idea suggestions**: `data.settings.ownIdeaExamples` (edited in
-  Settings, saved at once, synced). "Back to the contract amounts" keeps
+- **Own idea suggestions**: `data.settings.ownIdeaExamples` (add, edit,
+  move up/down, remove in Settings; saved at once, synced). Each action
+  builds the new list first, then `change((d) => setOwnIdeaExamples(d, list))`. "Back to the contract amounts" keeps
   them and the PIN.
 - **Settings**: `data.settings` stores only values that differ from
   `src/settings.js` (plus `dadPin`), so edits to the file still apply to
@@ -198,6 +199,15 @@ Damien: iPhone SE 3rd gen (375 × 667 screen). Dad: iPhone 16. Also iPads.
 `styles.css` has a `max-height: 700px` block that tightens spacing so
 Today (3 meals + "€1 earned") fits the SE screen without scrolling. Check
 new screens at 375 × 667.
+
+## If a screen breaks
+
+`render()` in `app.js` catches errors and shows an "Oops" card with the error
+text instead of a stuck screen (ask for a screenshot of it).
+After a push, GitHub Pages may serve a mix of old and new files for up to
+~10 minutes; fully closing and reopening the app fixes that.
+Dates: `today()` builds YYYY-MM-DD from date parts, because browsers write
+whole dates differently.
 
 ## Testing screens by hand
 
