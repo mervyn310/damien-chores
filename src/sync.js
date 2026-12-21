@@ -16,6 +16,7 @@
 import { loadData as loadLocal, saveData as saveLocal, emptyData } from './storage/local.js';
 import * as sheet from './storage/sheet.js';
 import { getSheetSummary } from './model.js';
+import { cleanData } from './logic/clean.js';
 
 export const sync = {
   data: null,       // the family's data, as shown on screen
@@ -30,9 +31,9 @@ export function isConnected() {
   return Boolean(sheet.getSheetUrl());
 }
 
-/** Make sure older or empty data has every part the app expects. */
+/** Check the data and make sure it has every part the app expects (src/logic/clean.js). */
 function normalise(data) {
-  return { ...emptyData(), ...(data || {}) };
+  return { ...emptyData(), ...cleanData(data) };
 }
 
 function useSheetCopy({ version, data }) {
@@ -44,7 +45,7 @@ function useSheetCopy({ version, data }) {
 /** First load when the app opens. */
 export async function startSync() {
   if (!isConnected()) {
-    sync.data = await loadLocal();
+    sync.data = normalise(await loadLocal());
     sync.status = 'local';
     return;
   }

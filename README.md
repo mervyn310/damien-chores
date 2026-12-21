@@ -104,6 +104,7 @@ Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
 | `src/logic/dates.js` | Small helpers for dates and weeks (Monday–Sunday, Amsterdam time). |
 | `tests/` | Automatic checks that the sums are right (see below). |
 | `docs/GOOGLE-SHEET-SETUP.md` | Step-by-step Google Sheet setup and connecting each phone. |
+| `docs/SECURITY.md` | What the app can and can't do; how to keep it safe. |
 | `docs/CODE-GUIDE.md` | Detailed guide to the code, for anyone (or Claude) changing it. |
 | `docs/original-spec.md` | The original plan and rules. |
 

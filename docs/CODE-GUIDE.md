@@ -177,6 +177,14 @@ the tests if the family decides otherwise.
   New emoji need an entry in `EMOJI` + `PATHS`, else they show as emoji.
 - Headings stay in normal case (no ALL CAPS): easier for dyslexia.
 
+## Security
+
+See `docs/SECURITY.md`. In code: all data from storage goes through
+`cleanData()` (`src/logic/clean.js`, tested) in `sync.js` before use: only
+expected shapes, dates, numbers, short texts; settings limited to what the
+Settings screen edits. Still escape typed text with `escapeHtml()`.
+`google/Code.gs` has `@OnlyCurrentDoc` and refuses saves over 1 MB.
+
 ## Devices
 
 Damien: iPhone SE 3rd gen (375 × 667 screen). Dad: iPhone 16. Also iPads.

@@ -1,4 +1,10 @@
 /**
+ * @OnlyCurrentDoc
+ * (This line tells Google the script may only touch THIS Sheet, nothing
+ * else in Dad's Google account. Keep it.)
+ */
+
+/**
  * ─────────────────────────────────────────────────────────────
  * GOOGLE SHEET BACKEND for Damien's chore app.
  *
@@ -24,6 +30,7 @@
 
 const DATA_TAB = 'Data';
 const CHUNK = 40000; // a Sheet cell holds max 50,000 characters, so long data is split
+const MAX_SIZE = 1000000; // refuse saves bigger than ~1 MB (years of real data are far smaller)
 
 /** Phone app asks for the data. */
 function doGet() {
@@ -35,7 +42,13 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (!e.postData || e.postData.contents.length > MAX_SIZE) {
+      return json_({ ok: false, error: 'too big' });
+    }
     const body = JSON.parse(e.postData.contents);
+    if (!body || typeof body.data !== 'object' || typeof body.baseVersion !== 'number') {
+      return json_({ ok: false, error: 'bad request' });
+    }
     const current = readData_();
     if (body.baseVersion !== current.version) {
       return json_({ ok: false, conflict: true, version: current.version, data: current.data });
