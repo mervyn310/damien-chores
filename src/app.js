@@ -9,6 +9,8 @@
 
 import { sync, startSync, change, flush, refresh, connect, disconnect, isConnected } from './sync.js';
 import { looksLikeSheetUrl } from './storage/sheet.js';
+import { iconify } from './ui/icons.js';
+import { getTheme, setTheme, applyTheme } from './ui/theme.js';
 import {
   getSettings, todayDate, canEditDay, setMeal, addOwnIdea, peekWeek,
   checkPin, setCheck, setIdeaAmount, removeIdea, confirmWeek, unconfirmWeek,
@@ -57,7 +59,9 @@ function render() {
   const settings = getSettings(data);
   ui.thisWeek = weekStartOf(todayDate(data));
   const screen = DAD_SCREENS.includes(name) && !ui.dadUnlocked ? renderPin : SCREENS[name];
-  document.getElementById('app').innerHTML = screen({ data, settings, ui, connected: isConnected() });
+  const app = document.getElementById('app');
+  app.innerHTML = screen({ data, settings, ui, connected: isConnected(), theme: getTheme() });
+  iconify(app);
   renderSyncStatus();
   const tab = DAD_SCREENS.includes(name) ? 'dad' : name;
   document.querySelectorAll('#nav a').forEach((a) => {
@@ -82,6 +86,7 @@ function renderSyncStatus() {
   const text = isConnected() ? labels[sync.status] || '' : '';
   el.innerHTML = text;
   el.className = sync.status;
+  iconify(el);
 }
 
 // What each button does.
@@ -190,6 +195,7 @@ const ACTIONS = {
     await disconnect();
   },
   'sync-retry': () => flush(),
+  'theme': (btn) => { setTheme(btn.dataset.theme); render(); },
 
   'settings-reset': () => {
     if (!ui.confirmReset) { ui.confirmReset = true; render(); return; }
@@ -272,6 +278,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function start() {
+  applyTheme();
+  iconify(document.getElementById('nav'));
   await startSync();
   data = sync.data;
   ui.date = todayDate(data);

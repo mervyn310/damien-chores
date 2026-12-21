@@ -58,6 +58,11 @@ Leaving the app locks Dad's screens again.
 All amounts are in that one file. The rest of the code never has its own
 euro amounts.
 
+### Change the colours
+Open `styles.css`. The light colours are at the top (`:root`), the dark ones
+just below (`[data-theme="dark"]`). Damien switches Light / Dark / Auto at the
+bottom of the Balance screen.
+
 ### Change a word on a screen
 Open the screen's file in `src/screens/` (e.g. `today.js`), find the text, edit it, commit.
 

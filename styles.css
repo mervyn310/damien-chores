@@ -6,17 +6,56 @@
    ───────────────────────────────────────────────────────────── */
 
 :root {
-  --bg: #FAF7F0;          /* off-white background */
+  /* LIGHT mode ("clean & calm") */
+  --bg: #F3F3EF;          /* off-white background */
   --card: #FFFFFF;
-  --text: #2B2B2B;        /* dark grey, not pure black */
-  --muted: #6B6B6B;
-  --line: #DDD6C8;
-  --done: #2E7D4F;        /* green for done */
-  --done-bg: #E3F2E8;
-  --away-bg: #EDEAF6;
-  --accent: #2F5DA8;      /* blue for buttons */
-  --warn-bg: #FFF4D6;     /* calm yellow for warnings */
-  --radius: 16px;
+  --input: #FFFFFF;
+  --text: #23262B;        /* dark grey, not pure black */
+  --muted: #6E737A;
+  --line: #E0E0DA;
+  --done: #1F7A4D;        /* green for done */
+  --done-bg: #EAF4EE;
+  --away: #5B6B9A;        /* "not home" */
+  --away-bg: #EFF1F7;
+  --accent: #1F4E79;      /* navy for buttons and links */
+  --accent-bg: #E6EDF5;
+  --on-accent: #FFFFFF;   /* text on an accent button */
+  --primary-bg: var(--accent);
+  --warn: #C9A227;  --warn-bg: #FFF7E0;   /* calm yellow for warnings */
+  --flag: #D9534F;  --flag-bg: #FDECEC;   /* red flag: week not confirmed */
+  --danger: #B23B3B;
+  --bar: var(--done);     /* progress bar and streak dots */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --border: 1px;
+  --radius: 14px;
+  color-scheme: light;
+}
+
+/* DARK mode ("night"). Used when the switch is on Dark, or on Auto when
+   the phone is in dark mode (src/app.js sets data-theme on <html>). */
+:root[data-theme="dark"] {
+  --bg: #0E1430;
+  --card: #18204A;
+  --input: #111836;
+  --text: #EEF0FA;        /* soft white, not pure white */
+  --muted: #A3A9C9;
+  --line: #2A3366;
+  --done: #36E2C4;
+  --done-bg: rgba(54, 226, 196, 0.14);
+  --away: #C4A6FF;
+  --away-bg: rgba(168, 120, 255, 0.16);
+  --accent: #C4A6FF;
+  --accent-bg: rgba(168, 120, 255, 0.18);
+  --on-accent: #0E1430;
+  --primary-bg: linear-gradient(90deg, #A878FF, #36E2C4);
+  --warn: #E8C766;  --warn-bg: #2B2448;
+  --flag: #FF7A9A;  --flag-bg: rgba(255, 107, 107, 0.14);
+  --danger: #FF8A8A;
+  --bar: linear-gradient(90deg, #A878FF, #36E2C4);
+  --shadow: none;
+  --border: 2px;
+  --radius: 18px;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -59,14 +98,15 @@ p  { margin: 8px 0; }
 /* Cards */
 .card {
   background: var(--card);
-  border: 2px solid var(--line);
+  border: var(--border) solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 16px;
   margin: 12px 0;
 }
 .card.good { background: var(--done-bg); border-color: var(--done); }
-.card.warn { background: var(--warn-bg); border-color: #E8C766; }
-.card.flag { background: #FDECEC; border-color: #D9534F; }   /* red flag: week not confirmed */
+.card.warn { background: var(--warn-bg); border-color: var(--warn); }
+.card.flag { background: var(--flag-bg); border-color: var(--flag); }   /* red flag: week not confirmed */
 
 /* Big buttons */
 button { font: inherit; cursor: pointer; }
@@ -74,20 +114,24 @@ button { font: inherit; cursor: pointer; }
   display: flex; align-items: center; gap: 14px;
   width: 100%; min-height: 76px;
   padding: 12px 18px; margin: 10px 0;
-  border: 3px solid var(--line); border-radius: var(--radius);
-  background: var(--card); color: var(--text);
+  border: calc(var(--border) + 1px) solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--text); box-shadow: var(--shadow);
   font-size: 1.2rem; font-weight: 700; text-align: left;
 }
 .big .icon { font-size: 1.8rem; }
 .big .state { margin-left: auto; font-size: 1.6rem; }
 .big.done { background: var(--done-bg); border-color: var(--done); }
-.big.away { background: var(--away-bg); border-color: #9C8FD0; }
+.big.away { background: var(--away-bg); border-color: var(--away); }
+.big .icon { color: var(--accent); }
+.big .state { color: var(--muted); }
+.big.done .icon, .big.done .state { color: var(--done); }
+.big.away .icon, .big.away .state { color: var(--away); }
 .big:disabled { opacity: 0.6; }
 
 .primary {
   width: 100%; min-height: 64px; margin: 10px 0;
   border: none; border-radius: var(--radius);
-  background: var(--accent); color: white;
+  background: var(--primary-bg); color: var(--on-accent);
   font-size: 1.1rem; font-weight: 700;
 }
 .secondary {
@@ -109,7 +153,7 @@ button { font: inherit; cursor: pointer; }
 input[type=text], input[type=number], input[type=password], input[type=date] {
   width: 100%; min-height: 56px; padding: 10px 14px;
   border: 2px solid var(--line); border-radius: 12px;
-  font: inherit; background: white; color: var(--text);
+  font: inherit; background: var(--input); color: var(--text);
 }
 
 /* Idea example chips */
@@ -145,12 +189,12 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
 /* Progress dots for the streak */
 .dots { display: flex; gap: 6px; margin: 8px 0; }
 .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--line); }
-.dot.on { background: var(--done); }
+.dot.on { background: var(--bar); }
 
 /* Big balance number */
 .big-number { font-size: 3.2rem; font-weight: 700; line-height: 1.1; margin: 8px 0; }
 .bar { height: 22px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 12px 0 4px; }
-.bar > div { height: 100%; background: var(--done); border-radius: 999px; }
+.bar > div { height: 100%; background: var(--bar); border-radius: 999px; }
 
 /* Celebration */
 .celebrate { text-align: center; font-size: 1.3rem; }
@@ -163,8 +207,8 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
 }
 #sync:empty { display: none; }
 #sync.saved { background: var(--done-bg); color: var(--done); }
-#sync.saving { background: #E8EEF8; color: var(--accent); }
-#sync.offline { background: #FDECEC; color: #B23B3B; font-weight: 700; cursor: pointer; }
+#sync.saving { background: var(--accent-bg); color: var(--accent); }
+#sync.offline { background: var(--flag-bg); color: var(--danger); font-weight: 700; cursor: pointer; }
 
 /* Bottom menu */
 #nav {
@@ -179,7 +223,7 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
   color: var(--muted); text-decoration: none; font-size: 0.8rem; font-weight: 700;
 }
 #nav a span { font-size: 1.6rem; line-height: 1.2; }
-#nav a.active { color: var(--accent); background: #E8EEF8; }
+#nav a.active { color: var(--accent); background: var(--accent-bg); }
 
 /* A list that is also a card keeps some inside space */
 .list.card { padding: 4px 16px; }
@@ -197,3 +241,24 @@ input[type=text], input[type=number], input[type=password], input[type=date] {
   .card { padding: 12px 14px; margin: 8px 0; }
   #nav a span { font-size: 1.4rem; }
 }
+
+/* Line icons (src/ui/icons.js). They take the colour of the text around them. */
+.i { display: inline-flex; vertical-align: -0.15em; }
+.i svg { width: 1.1em; height: 1.1em; }
+.big .icon .i svg, .big .state .i svg { width: 1.15em; height: 1.15em; }
+.arrow .i svg { width: 1.2em; height: 1.2em; }
+#nav a span .i svg { width: 1.05em; height: 1.05em; }
+.celebrate .emoji .i svg { width: 1.2em; height: 1.2em; color: var(--done); }
+
+/* Dark mode: the big balance number gets the night gradient */
+:root[data-theme="dark"] .big-number {
+  background: linear-gradient(90deg, #C4A6FF, #36E2C4);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Light / Dark / Auto switch on the Balance screen */
+.theme-switch { display: flex; gap: 8px; margin: 8px 0; }
+.theme-switch .chip { flex: 1; text-align: center; }
+.chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.chip { color: var(--text); }
+.day-row.full .ticks, .day-row.full .money { color: var(--done); }

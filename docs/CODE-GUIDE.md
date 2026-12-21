@@ -151,6 +151,20 @@ the tests if the family decides otherwise.
 - On iPhone, the home-screen app has its own storage, separate from
   Safari, so the Sheet must be connected from inside the home-screen app.
 
+## Look: themes and icons
+
+- **Light** ("clean & calm") and **dark** ("night", purple→teal) themes,
+  chosen by Dad 21 Dec 2026 for a 13-year-old. All colours are CSS variables
+  at the top of `styles.css`: `:root` = light, `:root[data-theme="dark"]` = dark.
+  Never write a colour directly in a screen; use `var(--…)`.
+- `src/ui/theme.js`: Light / Dark / Auto switch (Balance screen → Look),
+  saved per device. Auto follows the phone. A tiny script in `index.html`
+  applies it before the page shows (no flash).
+- `src/ui/icons.js`: screens still contain emoji (readable in code);
+  `iconify()` swaps them for line icons after every render (`app.js`).
+  New emoji need an entry in `EMOJI` + `PATHS`, else they show as emoji.
+- Headings stay in normal case (no ALL CAPS): easier for dyslexia.
+
 ## Devices
 
 Damien: iPhone SE 3rd gen (375 × 667 screen). Dad: iPhone 16. Also iPads.

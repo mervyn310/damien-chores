@@ -21,7 +21,19 @@ function carefulText(after) {
   return `${back}<br>One more paid week clears this note.<br>Be careful: a €0 week means ${what} again.`;
 }
 
-export function renderBalance({ data, settings }) {
+/** Light / Dark / Auto switch (saved on this device only). */
+function themeSwitch(theme) {
+  const opt = (value, label) =>
+    `<button class="chip ${theme === value ? 'on' : ''}" data-action="theme" data-theme="${value}">${label}</button>`;
+  return `
+    <h2>Look</h2>
+    <div class="theme-switch">
+      ${opt('light', '☀️ Light')}${opt('dark', '🌙 Dark')}${opt('auto', 'Auto')}
+    </div>
+    <p class="muted">Auto follows the phone's setting.</p>`;
+}
+
+export function renderBalance({ data, settings, theme }) {
   const state = getState(data);
   const start = settings.startBalance;
   const paid = start - state.balance;
@@ -35,7 +47,8 @@ export function renderBalance({ data, settings }) {
         <h1>The computer is all yours!</h1>
         <p>You paid off ${euro(start)}. Amazing work, Damien!</p>
       </div>
-      ${historyHtml(state)}`;
+      ${historyHtml(state)}
+      ${themeSwitch(theme)}`;
   }
 
   const w = WARNINGS[state.warningStatus];
@@ -68,6 +81,7 @@ export function renderBalance({ data, settings }) {
     </div>
 
     ${historyHtml(state)}
+    ${themeSwitch(theme)}
   `;
 }
 

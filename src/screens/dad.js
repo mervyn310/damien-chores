@@ -20,7 +20,7 @@ export function renderPin({ ui }) {
     <div class="card">
       <p>Type the PIN.</p>
       <input type="password" id="pin" inputmode="numeric" autocomplete="off" maxlength="8">
-      ${ui.pinError ? '<p style="color:#B23B3B"><strong>That PIN is not right.</strong></p>' : ''}
+      ${ui.pinError ? '<p style="color:var(--danger)"><strong>That PIN is not right.</strong></p>' : ''}
       <button class="primary" data-action="pin-enter">Open</button>
     </div>`;
 }
@@ -233,7 +233,7 @@ export function renderSettings({ settings, ui }) {
 
     <button class="primary" data-action="settings-save">💾 Save settings</button>
     ${ui.confirmReset
-    ? '<button class="secondary" data-action="settings-reset" style="border-color:#B23B3B;color:#B23B3B">Tap again to reset all amounts (PIN stays)</button>'
+    ? '<button class="secondary" data-action="settings-reset" style="border-color:var(--danger);color:var(--danger)">Tap again to reset all amounts (PIN stays)</button>'
     : '<button class="secondary" data-action="settings-reset">↩️ Back to the contract amounts</button>'}
     <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
 }
@@ -253,7 +253,7 @@ export function renderConnect({ ui, connected }) {
   const msgHtml = msg ? `<div class="card ${msg[0]}">${msg[1]}</div>` : '';
   const body = connected ? `
     <div class="card good">✅ This device is connected to the Google Sheet. Both phones see the same data.</div>
-    <button class="secondary" data-action="sheet-disconnect" ${ui.confirmDisconnect ? 'style="border-color:#B23B3B;color:#B23B3B"' : ''}>
+    <button class="secondary" data-action="sheet-disconnect" ${ui.confirmDisconnect ? 'style="border-color:var(--danger);color:var(--danger)"' : ''}>
       ${ui.confirmDisconnect ? 'Tap again to disconnect this device' : 'Disconnect this device'}</button>` : `
     <div class="card">
       <p>Paste the <strong>web app address</strong> from the Google Sheet setup
