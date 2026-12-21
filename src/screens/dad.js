@@ -1,0 +1,226 @@
+// DAD's screens, behind the PIN:
+//   #dad       → PIN box, then a menu
+//   #sunday    → Sunday check: room, own-idea amounts, both confirm
+//   #report    → enter grades from the school report
+//   #settings  → change rates and the PIN
+//
+// Buttons carry data-action="…"; src/app.js decides what each one does.
+
+import { MEALS, calculateWeek, calculateReport, ownIdeaAmount } from '../logic/calculate.js';
+import { daysOfWeek, addDays } from '../logic/dates.js';
+import { peekWeek, streakBefore, lastConfirmedWeekStart, previousReport, todayDate } from '../model.js';
+import { euro, shortDate, dayLabel, escapeHtml, mealMark } from '../ui/format.js';
+
+// ── PIN + menu ─────────────────────────────────────────────────
+
+export function renderPin({ ui }) {
+  return `
+    <h1>🔒 Dad</h1>
+    <div class="card">
+      <p>Type the PIN.</p>
+      <input type="password" id="pin" inputmode="numeric" autocomplete="off" maxlength="8">
+      ${ui.pinError ? '<p style="color:#B23B3B"><strong>That PIN is not right.</strong></p>' : ''}
+      <button class="primary" data-action="pin-enter">Open</button>
+    </div>`;
+}
+
+export function renderDadMenu({ settings }) {
+  const defaultPin = String(settings.dadPin) === '1234';
+  return `
+    <h1>👨 Dad</h1>
+    ${defaultPin ? '<div class="card warn">⚠️ The PIN is still 1234. Change it in Settings.</div>' : ''}
+    <a href="#sunday"><button class="big"><span class="icon">✅</span><span>Sunday check</span></button></a>
+    <a href="#report"><button class="big"><span class="icon">📄</span><span>School report</span></button></a>
+    <a href="#settings"><button class="big"><span class="icon">⚙️</span><span>Settings</span></button></a>
+    <button class="secondary" data-action="dad-lock">🔒 Lock Dad screens</button>`;
+}
+
+// ── Sunday check ───────────────────────────────────────────────
+
+export function renderSunday({ data, settings, ui }) {
+  const weekStart = ui.sundayWeek;
+  const week = peekWeek(data, weekStart);
+  const money = calculateWeek(week, settings, streakBefore(data, weekStart));
+  const c = settings.chores;
+  const locked = week.confirmed;
+  const thisWeek = ui.thisWeek;
+
+  const grid = daysOfWeek(weekStart).map((d) => {
+    const day = week.days[d] || {};
+    return `<li>${dayLabel(d).split(' ').slice(0, 2).join(' ')}
+      <span style="letter-spacing:0.15em">${MEALS.map((m) => mealMark(day[m])).join('')}</span></li>`;
+  }).join('');
+
+  const amounts = [];
+  for (let a = c.ownIdeaMin; a <= c.ownIdeaMax; a++) amounts.push(a);
+  const ideas = week.ownIdeas.length ? week.ownIdeas.map((idea, i) => `
+    <div class="card">
+      <strong>💡 ${escapeHtml(idea.text)}</strong>
+      <div class="muted">${idea.date ? dayLabel(idea.date) : ''}</div>
+      <div class="chips">
+        ${amounts.map((a) => `<button class="chip" data-action="idea-amount" data-i="${i}" data-amount="${a}" ${locked ? 'disabled' : ''}
+          style="${ownIdeaAmount(idea.amount, settings) === a && idea.amount ? 'background:var(--done-bg);border-color:var(--done);font-weight:700' : ''}">${euro(a)}</button>`).join('')}
+        ${locked ? '' : `<button class="chip" data-action="idea-remove" data-i="${i}">🗑️ Remove</button>`}
+      </div>
+    </div>`).join('') : '<div class="card muted">No own ideas this week.</div>';
+
+  const unsetIdeas = week.ownIdeas.filter((i) => !i.amount).length;
+  const canUnlock = locked && lastConfirmedWeekStart(data) === weekStart;
+
+  const confirmBlock = locked ? `
+      <div class="card good">🔒 Confirmed${week.confirmedAt ? ' on ' + shortDate(week.confirmedAt) : ''}. Added to the balance.</div>
+      ${canUnlock ? '<button class="link" data-action="week-unlock">Made a mistake? Unlock this week</button>' : ''}` : `
+      <h2>🤝 Both agree?</h2>
+      <button class="big ${ui.agreeDad ? 'done' : ''}" data-action="agree-dad"><span class="icon">👨</span><span>Dad agrees</span><span class="state">${ui.agreeDad ? '✅' : '⬜'}</span></button>
+      <button class="big ${ui.agreeDamien ? 'done' : ''}" data-action="agree-damien"><span class="icon">🧒</span><span>Damien agrees</span><span class="state">${ui.agreeDamien ? '✅' : '⬜'}</span></button>
+      ${unsetIdeas ? `<p class="muted">Set an amount for ${unsetIdeas} own idea${unsetIdeas > 1 ? 's' : ''} first (or remove it).</p>` : ''}
+      <button class="primary" data-action="week-confirm" ${ui.agreeDad && ui.agreeDamien && !unsetIdeas ? '' : 'disabled style="opacity:0.4"'}>🔒 Confirm week · ${euro(money.total)}</button>`;
+
+  return `
+    <div class="header">
+      <button class="arrow" data-action="sunday-prev" aria-label="Week before">◀</button>
+      <div class="title">
+        <h1>Sunday check</h1>
+        <div class="muted">${shortDate(weekStart)} – ${shortDate(addDays(weekStart, 6))}</div>
+      </div>
+      <button class="arrow" data-action="sunday-next" ${weekStart < thisWeek ? '' : 'disabled'} aria-label="Next week">▶</button>
+    </div>
+
+    <h2>🍽️ Meals: ${money.daysComplete} of 7 days</h2>
+    <ul class="list card">${grid}</ul>
+
+    <h2>🛏️ Is the room tidy?</h2>
+    <div style="display:flex;gap:10px">
+      <button class="big ${week.roomTidy ? 'done' : ''}" data-action="room" data-tidy="1" ${locked ? 'disabled' : ''}>✅ Yes</button>
+      <button class="big ${!week.roomTidy ? 'away' : ''}" data-action="room" data-tidy="0" ${locked ? 'disabled' : ''}>❌ No</button>
+    </div>
+
+    <h2>💡 Own ideas</h2>
+    ${ideas}
+
+    <h2>💶 This week pays</h2>
+    <ul class="list card">
+      <li>🍽️ Meals<span class="amount">${euro(money.mealsPay)}</span></li>
+      <li>🛏️ Room<span class="amount">${euro(money.roomPay)}</span></li>
+      <li>💡 Own ideas<span class="amount">${euro(money.ownIdeasPay)}</span></li>
+      <li>🔥 Full week bonus<span class="amount">${euro(money.streakBonus)}</span></li>
+      ${money.bigStreakBonus ? `<li>🏆 Big streak bonus<span class="amount">${euro(money.bigStreakBonus)}</span></li>` : ''}
+      <li><strong>Total</strong><span class="amount" style="font-size:1.3rem">${euro(money.total)}</span></li>
+    </ul>
+
+    ${confirmBlock}
+    <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
+}
+
+// ── School report ──────────────────────────────────────────────
+
+/** A fresh report form: today's date and last report's subjects. */
+export function newReportDraft(data) {
+  const prev = previousReport(data, '9999-12-31');
+  const subjects = Object.keys(prev.grades || {});
+  const rows = (subjects.length ? subjects : ['maths']).map((s) => ({ subject: s, grade: '' }));
+  return { date: todayDate(data), rows };
+}
+
+/** The "This report pays" box. Redrawn on its own while Dad types. */
+export function renderReportPreview({ data, settings, ui }) {
+  const draft = ui.report;
+  const filled = draft.rows.filter((r) => r.subject.trim() && r.grade !== '');
+  const report = { date: draft.date, grades: Object.fromEntries(filled.map((r) => [r.subject.trim(), Number(r.grade)])) };
+  const result = calculateReport(report, previousReport(data, draft.date), settings);
+  const lines = result.lines.map((l) => `<li>${escapeHtml(l.subject)}: ${l.grade}
+      <span class="muted">${l.previous !== null ? `(was ${l.previous})` : ''}</span>
+      <span class="amount">${euro(l.pay)}${l.levelUpBonus ? ` + ${euro(l.levelUpBonus)} ⬆️` : ''}</span></li>`).join('');
+  return `
+    <ul class="list card">
+      ${lines || '<li class="muted">Type grades to see the payout.</li>'}
+      <li><strong>Total</strong><span class="amount" style="font-size:1.3rem">${euro(result.total)}</span></li>
+    </ul>`;
+}
+
+export function renderReport(ctx) {
+  const { data, settings, ui } = ctx;
+  const draft = ui.report;
+
+  const rows = draft.rows.map((r, i) => `
+    <div style="display:flex;gap:8px;margin:8px 0">
+      <input type="text" data-report-subject="${i}" value="${escapeHtml(r.subject)}" placeholder="Subject" style="flex:2">
+      <input type="number" data-report-grade="${i}" value="${escapeHtml(r.grade)}" min="1" max="8" step="1" placeholder="1–8" style="flex:1" inputmode="numeric">
+    </div>`).join('');
+
+  const saved = data.reports.slice().reverse().map((r) => `<li>📄 ${shortDate(r.date)}
+      <span class="muted">${Object.entries(r.grades).map(([s, g]) => `${escapeHtml(s)} ${g}`).join(', ')}</span>
+      <button class="chip amount" data-action="report-delete" data-date="${r.date}">🗑️</button></li>`).join('');
+
+  return `
+    <h1>📄 School report</h1>
+    <p class="muted">Use the official report only. Grades 1–8.</p>
+    <div class="card">
+      <label><strong>Report date</strong></label>
+      <input type="date" id="report-date" value="${escapeHtml(draft.date)}" placeholder="YYYY-MM-DD">
+      <h2>Grades</h2>
+      ${rows}
+      <button class="secondary" data-action="report-add-row">➕ Add subject</button>
+    </div>
+
+    <h2>💶 This report pays</h2>
+    <div id="report-preview">${renderReportPreview(ctx)}</div>
+    <p class="muted">⬆️ = ${euro(settings.grades.levelUpBonus)} bonus for going up since the last report.</p>
+    <button class="primary" data-action="report-save">💾 Save report</button>
+
+    ${saved ? `<h2>Saved reports</h2><ul class="list card">${saved}</ul>` : ''}
+    <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
+}
+
+// ── Settings ───────────────────────────────────────────────────
+
+// Every setting shown on the Settings screen: [path in settings, label].
+export const SETTING_FIELDS = [
+  ['startBalance', '💶 Loan to pay off (€)'],
+  ['chores.allMealsPerDay', '🍽️ All 3 meals in a day (€)'],
+  ['chores.roomTidy', '🛏️ Tidy room (€)'],
+  ['chores.weekStreakBonus', '🔥 Full week bonus (€)'],
+  ['chores.bigStreakBonus', '🏆 Big streak bonus (€)'],
+  ['chores.bigStreakWeeks', '🏆 Weeks for big streak'],
+  ['chores.ownIdeaMin', '💡 Own idea lowest (€)'],
+  ['chores.ownIdeaMax', '💡 Own idea highest (€)'],
+  ['grades.levelUpBonus', '⬆️ Level-up bonus per subject (€)'],
+  ['zeroWeeks.noWifiAt', '📵 €0 weeks until no Wi-Fi'],
+  ['zeroWeeks.takeBackAt', '💻 €0 weeks until take-back'],
+  ['zeroWeeks.paidWeeksToRecover', '✅ Paid weeks to get back to normal'],
+];
+
+export function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o ? o[k] : undefined), obj);
+}
+
+export function renderSettings({ settings, ui }) {
+  const fields = SETTING_FIELDS.map(([path, label]) => `
+    <label style="display:block;margin-top:12px"><strong>${label}</strong></label>
+    <input type="number" data-setting="${path}" value="${getPath(settings, path)}" min="0" inputmode="numeric">`).join('');
+
+  return `
+    <h1>⚙️ Settings</h1>
+    <p class="muted">Change amounts once per term, by agreement.</p>
+    ${ui.settingsSaved ? '<div class="card good">✅ Saved.</div>' : ''}
+    <div class="card">${fields}</div>
+
+    <h2>📄 Grade pay</h2>
+    <div class="card">
+      ${settings.grades.payTable.slice().sort((a, b) => b.minGrade - a.minGrade).map((r) => `
+        <label style="display:block;margin-top:8px"><strong>Grade ${r.minGrade} or higher (€)</strong></label>
+        <input type="number" data-grade-pay="${r.minGrade}" value="${r.pay}" min="0" inputmode="numeric">`).join('')}
+      <p class="muted">Lower grades pay €0.</p>
+    </div>
+
+    <h2>🔑 PIN</h2>
+    <div class="card">
+      <input type="password" id="new-pin" inputmode="numeric" maxlength="8" placeholder="New PIN (leave empty to keep)">
+    </div>
+
+    <button class="primary" data-action="settings-save">💾 Save settings</button>
+    ${ui.confirmReset
+    ? '<button class="secondary" data-action="settings-reset" style="border-color:#B23B3B;color:#B23B3B">Tap again to reset all amounts (PIN stays)</button>'
+    : '<button class="secondary" data-action="settings-reset">↩️ Back to the contract amounts</button>'}
+    <a href="#dad" class="link" style="display:block;margin-top:16px">← Dad menu</a>`;
+}

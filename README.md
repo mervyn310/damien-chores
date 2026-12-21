@@ -11,9 +11,9 @@ The rules come from the contract we both signed. The full original spec is in
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | Money rules + tests + docs | ✅ done |
-| 2 | Damien's screens (Today, This week, My balance) | ✅ done (data saved on one device for now) |
-| 3 | Dad's screens (Sunday check, Report, Settings) | ⏳ next |
-| 4 | Shared data in a Google Sheet + install on iPhone/iPad | ⏳ |
+| 2 | Damien's screens (Today, This week, My balance) | ✅ done |
+| 3 | Dad's screens (Sunday check, Report, Settings) | ✅ done |
+| 4 | Shared data in a Google Sheet + install on iPhone/iPad | ⏳ next (until then, data stays on one device) |
 
 ## How it works (in one minute)
 
@@ -28,6 +28,21 @@ The rules come from the contract we both signed. The full original spec is in
 https://mervyn310.github.io/damien-chores/
 
 On iPhone/iPad: open it in **Safari**, tap the Share button, then **Add to Home Screen**.
+
+## Dad's screens
+
+Tap **👨 Dad** and type the PIN. **The first PIN is 1234: change it in Settings.**
+Leaving the app locks Dad's screens again.
+
+- **Sunday check**: tick the room, pick €2–€5 for each own idea, both tap
+  "agrees", then **Confirm week**. The week is locked and added to the balance.
+  Made a mistake? The most recent confirmed week has an "Unlock" link.
+- **School report**: enter the date and each subject's grade. The payout
+  (with ⬆️ level-up bonuses) shows as you type. Subjects from the last
+  report are filled in for you. Maths starts at 4.5 (in `src/settings.js`,
+  `startingGrades`).
+- **Settings**: change amounts and the PIN. Only what you change is saved;
+  "Back to the contract amounts" undoes all changes.
 
 ## Common changes you can make yourself
 
@@ -57,7 +72,7 @@ Same file, `src/settings.js`, in the `ownIdeaExamples` list. Add a line like:
 | `index.html`, `styles.css` | The page and its look (colours, font sizes at the top of `styles.css`). |
 | `src/settings.js` | **All amounts and rule numbers.** The one place to edit rates. |
 | `src/app.js` | The conductor: picks the screen and handles every button tap. |
-| `src/screens/` | One file per screen (`today.js`, `week.js`, `balance.js`). Words on screen are here. |
+| `src/screens/` | One file per screen (`today.js`, `week.js`, `balance.js`, and `dad.js` for all Dad screens). Words on screen are here. |
 | `src/model.js` | Helpers to read/change the saved data (tick a meal, add an own idea…). |
 | `src/storage/local.js` | Saves the data. For now on the device only; Google Sheet in step 4. |
 | `src/logic/calculate.js` | The money rules: daily €1, streaks, grades, warnings, balance. Only does sums. |

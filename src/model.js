@@ -82,3 +82,66 @@ export function streakBefore(data, weekStart) {
   const last = earlier.map((w) => w.weekStart).sort().pop();
   return last === addDays(weekStart, -7) ? state.streakCount : 0;
 }
+
+// ── Dad's actions ─────────────────────────────────────────────
+
+/** Is this the PIN Dad set (or the default from settings.js)? */
+export function checkPin(data, pin) {
+  return String(pin) === String(getSettings(data).dadPin);
+}
+
+export function setRoomTidy(data, weekStart, tidy) {
+  getWeek(data, weekStart).roomTidy = tidy;
+}
+
+/** Dad sets the € for one own-idea job (by its position in the week's list). */
+export function setIdeaAmount(data, weekStart, index, amount) {
+  getWeek(data, weekStart).ownIdeas[index].amount = amount;
+}
+
+export function removeIdea(data, weekStart, index) {
+  getWeek(data, weekStart).ownIdeas.splice(index, 1);
+}
+
+/** Lock the week: it now counts towards the balance and can't be changed. */
+export function confirmWeek(data, weekStart, when) {
+  const week = getWeek(data, weekStart);
+  week.confirmed = true;
+  week.confirmedAt = when;
+}
+
+/** Undo a confirm (only offered for the most recent confirmed week, for mistakes). */
+export function unconfirmWeek(data, weekStart) {
+  const week = getWeek(data, weekStart);
+  week.confirmed = false;
+  delete week.confirmedAt;
+}
+
+/** The most recent confirmed week, or null. */
+export function lastConfirmedWeekStart(data) {
+  return Object.values(data.weeks).filter((w) => w.confirmed)
+    .map((w) => w.weekStart).sort().pop() || null;
+}
+
+/** The report just before this date, or the starting grades. Used for level-up. */
+export function previousReport(data, date) {
+  const earlier = data.reports.filter((r) => r.date < date)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return earlier.pop() || { grades: getSettings(data).startingGrades || {} };
+}
+
+/** Add a report, or replace the one with the same date. */
+export function saveReport(data, report) {
+  data.reports = data.reports.filter((r) => r.date !== report.date);
+  data.reports.push(report);
+  data.reports.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function deleteReport(data, date) {
+  data.reports = data.reports.filter((r) => r.date !== date);
+}
+
+/** Save Dad's settings changes (only what differs is kept by the caller). */
+export function saveSettings(data, settings) {
+  data.settings = settings;
+}

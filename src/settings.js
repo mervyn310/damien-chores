@@ -38,6 +38,16 @@ export const DEFAULT_SETTINGS = {
     levelUpBonus: 25,        // € extra per subject that went up since the last report
   },
 
+  // Grades before the first report, so the first report can get level-up
+  // bonuses too. Add subjects as  name: grade,
+  startingGrades: {
+    maths: 4.5,
+  },
+
+  // Dad's PIN for the Sunday check, Report and Settings screens.
+  // Change it in the app (Dad → Settings). This is only the first PIN.
+  dadPin: '1234',
+
   // Weeks in a row with €0 paid → what happens
   zeroWeeks: {
     warningAt: 1,            // "Let's talk"

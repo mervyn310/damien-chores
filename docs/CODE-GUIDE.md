@@ -98,6 +98,20 @@ the tests if the family decides otherwise.
 - **My balance** (`#balance`): uses `calculateState`; shows the celebration
   when `paidOff`, and calm warning texts (in `balance.js`).
 - Reopening the app on a new day jumps back to today (`visibilitychange`).
+- **Dad screens** (`src/screens/dad.js`): `#dad`, `#sunday`, `#report`,
+  `#settings` are listed in `DAD_SCREENS` in `app.js`; while `ui.dadUnlocked`
+  is false they show the PIN box instead. Hiding the app relocks.
+  The PIN is a family-level lock, not real security (it is stored with the data).
+- **Sunday check** opens on last week if it was never confirmed, else this
+  week. Confirm needs both "agrees" ticked and every own idea priced.
+  Only the latest confirmed week can be unlocked.
+- **Report**: the payout box (`#report-preview`) is redrawn on every keypress
+  by itself, without redrawing the form (keeps the cursor in place).
+  The first report is compared with `settings.startingGrades`. Subject names
+  match ignoring capitals. Saving a report with the same date replaces it.
+- **Settings**: `data.settings` stores only values that differ from
+  `src/settings.js` (plus `dadPin`), so edits to the file still apply to
+  anything Dad hasn't overridden. `getSettings()` merges the two.
 
 ## Testing screens by hand
 

@@ -139,8 +139,14 @@ test('reports and weeks both lower the balance, in date order', () => {
     weeks: [makeWeek(MON)],
     reports: [{ date: '2027-01-10', grades: { maths: 6 } }],
   }, S);
-  assert.equal(state.balance, 1600 - 15 - 50);
+  assert.equal(state.balance, 1600 - 15 - 50 - 25); // maths 6 is up from the starting 4.5
   assert.deepEqual(state.history.map((h) => h.kind), ['week', 'report']);
+});
+
+test('first report in the full picture is compared with the starting grades (maths 4.5)', () => {
+  const state = calculateState({ weeks: [], reports: [{ date: '2027-02-01', grades: { Maths: 5, english: 6 } }] }, S);
+  // maths: 15 + 25 level-up; english: 50, no starting grade so no bonus
+  assert.equal(state.history[0].earned, 90);
 });
 
 test('dates: weeks start on Monday; today uses Amsterdam time', () => {

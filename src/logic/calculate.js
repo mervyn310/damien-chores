@@ -22,6 +22,8 @@
 //     date: '2027-02-05',
 //     grades: { maths: 5, english: 6 },   // subject → grade (1–8)
 //   }
+//
+// Subject names are compared in lower case ("Maths" = "maths").
 // ─────────────────────────────────────────────────────────────
 
 import { addDays, daysOfWeek } from './dates.js';
@@ -97,10 +99,11 @@ export function gradePay(grade, settings) {
  * level-up bonus if it was on the previous report and is now higher.
  */
 export function calculateReport(report, previousReport, settings) {
-  const prev = previousReport?.grades || {};
+  const prev = {};
+  Object.entries(previousReport?.grades || {}).forEach(([k, v]) => { prev[k.trim().toLowerCase()] = v; });
   const lines = Object.entries(report.grades).map(([subject, grade]) => {
     const pay = gradePay(grade, settings);
-    const before = prev[subject];
+    const before = prev[subject.trim().toLowerCase()];
     const levelUp = before !== undefined && before !== null && Number(grade) > Number(before);
     const levelUpBonus = levelUp ? settings.grades.levelUpBonus : 0;
     return { subject, grade: Number(grade), previous: before ?? null, pay, levelUpBonus, total: pay + levelUpBonus };
@@ -170,7 +173,11 @@ export function calculateState(data, settings) {
   // Build one list of money events in date order. A week counts on its Sunday.
   const events = [
     ...weeks.map((w) => ({ kind: 'week', date: addDays(w.weekStart, 6), week: w })),
-    ...reports.map((r, i) => ({ kind: 'report', date: r.date, report: r, previous: reports[i - 1] || null })),
+    // The first report is compared with the starting grades in settings.
+    ...reports.map((r, i) => ({
+      kind: 'report', date: r.date, report: r,
+      previous: reports[i - 1] || { grades: settings.startingGrades || {} },
+    })),
   ].sort((a, b) => a.date.localeCompare(b.date) || (a.kind === 'week' ? -1 : 1));
 
   let balance = settings.startBalance;
