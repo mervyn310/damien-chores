@@ -217,6 +217,15 @@ const ACTIONS = {
     await disconnect();
   },
   'sync-retry': () => flush(),
+  // Show / hide the new PIN while typing it (no redraw, so the typing stays).
+  'toggle-pin': (btn) => {
+    const input = document.getElementById('new-pin');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? '🙈 Hide' : '👁️ Show';
+    btn.setAttribute('aria-label', show ? 'Hide PIN' : 'Show PIN');
+    iconify(btn);
+  },
   'theme': (btn) => { setTheme(btn.dataset.theme); render(); },
 
   'settings-reset': () => {

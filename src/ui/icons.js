@@ -49,6 +49,8 @@ const PATHS = {
   sprout: '<path d="M7 20h10M12 20v-8M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 14c0-3-2-5-7-5 0 4 2 5 7 5z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.3M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
 };
 
@@ -63,7 +65,7 @@ const EMOJI = {
   '🎉': 'sparkles', '⬆': 'up', '⚠': 'alert', '☁': 'cloud',
   '🧺': 'shirt', '🛏': 'bed', '🚩': 'flag', '🗑': 'trash', '📵': 'wifiOff',
   '📜': 'history', '📅': 'calendar', '💻': 'laptop', '⚙': 'gear', '🔑': 'key',
-  '💬': 'message', '🌙': 'moon', '🎤': 'mic', '🌱': 'sprout', '➕': 'plus', '⏳': 'hourglass', '↩': 'undo',
+  '💬': 'message', '🌙': 'moon', '👁': 'eye', '🙈': 'eyeOff', '🎤': 'mic', '🌱': 'sprout', '➕': 'plus', '⏳': 'hourglass', '↩': 'undo',
 };
 
 /** The SVG for one icon name. */

@@ -238,7 +238,10 @@ export function renderSettings({ settings, ui }) {
 
     <h2>🔑 PIN</h2>
     <div class="card">
-      <input type="password" id="new-pin" inputmode="numeric" maxlength="8" placeholder="New PIN (leave empty to keep)">
+      <div style="display:flex;gap:8px">
+        <input type="password" id="new-pin" inputmode="numeric" maxlength="8" placeholder="New PIN (leave empty to keep)" style="flex:1">
+        <button class="chip" data-action="toggle-pin" aria-label="Show PIN" style="min-width:96px">👁️ Show</button>
+      </div>
     </div>
 
     <button class="primary" data-action="settings-save">💾 Save settings</button>
